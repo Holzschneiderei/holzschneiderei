@@ -1,6 +1,7 @@
 import type React from 'react';
 import { hooksFor } from "../../data/pricing";
 import type { Constraints, Limits } from '../../types/config';
+import AdminBadge from '../ui/AdminBadge';
 
 interface DimensionDiagramProps {
   constr: Constraints;
@@ -80,7 +81,7 @@ export default function AdminConstraints({ constr, setConstrVal, limits }: Admin
           { min: "MIN_D" as keyof Constraints, max: "MAX_D" as keyof Constraints, label: "Tiefe" },
         ].map(({ min, max, label }) => (
           <div key={min} className="flex items-center gap-1.5">
-            <span className="text-[10px] font-semibold text-text w-12 shrink-0">{label}</span>
+            <span className="text-[10px] font-semibold text-text w-16 shrink-0">{label} <AdminBadge id={min} /></span>
             <input type="number" min="1" value={constr[min]} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setConstrVal(min, e.target.value)}
               className={`w-[52px] h-[26px] text-[11px] text-center px-1 font-body text-text bg-field border rounded-sm shrink-0 ${violations.includes(min) ? 'border-red-400 bg-red-50' : 'border-border'}`} />
             <span className="text-[10px] text-muted px-1">{"\u2194"}</span>
@@ -98,7 +99,7 @@ export default function AdminConstraints({ constr, setConstrVal, limits }: Admin
           { k: "LETTER_W" as keyof Constraints, l: "Breite/Buchstabe (cm)" }, { k: "LETTER_MARGIN" as keyof Constraints, l: "Schrift-Rand (cm)" },
         ].map(({ k, l }) => (
           <div key={k} className="flex items-center gap-1.5">
-            <span className="text-[10px] text-muted flex-1 min-w-0">{l}</span>
+            <span className="text-[10px] text-muted flex-1 min-w-0">{l} <AdminBadge id={k} /></span>
             <input type="number" min="1" value={constr[k]} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setConstrVal(k, e.target.value)}
               className="w-[52px] h-[26px] text-[11px] text-center px-1 font-body text-text bg-field border border-border rounded-sm shrink-0" />
           </div>

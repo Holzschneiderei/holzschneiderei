@@ -1,5 +1,5 @@
 interface AdminFieldProps {
-  label: string;
+  label: React.ReactNode;
   children: React.ReactNode;
 }
 
