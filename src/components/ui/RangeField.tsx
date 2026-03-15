@@ -1,5 +1,5 @@
 interface RangeFieldProps {
-  label: string;
+  label: React.ReactNode;
   value: number;
   onChange: (value: number) => void;
   min: number;

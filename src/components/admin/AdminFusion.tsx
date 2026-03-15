@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import AdminBadge from '../ui/AdminBadge';
 
 interface FusionStatus {
   configured: boolean;
@@ -64,7 +65,7 @@ export default function AdminFusion({ enabled, onToggle }: AdminFusionProps) {
           <path d="M10 6v4l2.5 1.5" />
         </svg>
         <div className="flex-1 min-w-0">
-          <div className="text-[12px] font-bold text-text mb-0.5">Verbindungsstatus</div>
+          <div className="text-[12px] font-bold text-text mb-0.5">Verbindungsstatus <AdminBadge id="fusionStatus" /></div>
           {!status ? (
             <div className="text-[11px] text-muted">Prüfe Verbindung...</div>
           ) : configured ? (
@@ -97,7 +98,7 @@ export default function AdminFusion({ enabled, onToggle }: AdminFusionProps) {
             <path d="M2 4l8 6 8-6" />
           </svg>
           <div className="flex-1 min-w-0">
-            <div className="text-[12px] font-bold text-text mb-0.5">Testmail</div>
+            <div className="text-[12px] font-bold text-text mb-0.5">Testmail <AdminBadge id="fusionTest" /></div>
             <div className="text-[11px] text-muted leading-snug mb-2">
               Testmail an die Werkstatt senden, um die Zustellung zu prüfen.
             </div>
@@ -126,7 +127,7 @@ export default function AdminFusion({ enabled, onToggle }: AdminFusionProps) {
           <circle cx="10" cy="2" r="1" fill="currentColor" stroke="none" />
         </svg>
         <div className="flex-1 min-w-0">
-          <div className="text-[12px] font-bold text-text mb-0.5">Script-Generierung</div>
+          <div className="text-[12px] font-bold text-text mb-0.5">Script-Generierung <AdminBadge id="fusionEnabled" /></div>
           <div className="text-[11px] text-muted leading-snug mb-2">
             {configured
               ? 'Fusion 360 Script bei Bestellung generieren und per E-Mail an die Werkstatt senden.'

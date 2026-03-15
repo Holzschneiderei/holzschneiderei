@@ -4,6 +4,7 @@ import { DIM_FIELDS, DIM_MODES } from '../../data/constants';
 import type { Constraints, DimConfig, DimModeValue } from '../../types/config';
 import ToggleSwitch from '../ui/ToggleSwitch';
 import SegmentedControl from '../ui/SegmentedControl';
+import AdminBadge from '../ui/AdminBadge';
 
 interface AdminDimensionsProps {
   constr: Constraints;
@@ -26,7 +27,7 @@ export default function AdminDimensions({ constr, dimConfig, setDim, addPreset, 
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2">
                 <ToggleSwitch on={cfg.enabled} size="sm" onChange={() => setDim(dim.key, "enabled", !cfg.enabled)} />
-                <span className={`text-xs font-bold ${cfg.enabled ? 'text-text' : 'text-muted'}`}>{dim.label}</span>
+                <span className={`text-xs font-bold ${cfg.enabled ? 'text-text' : 'text-muted'}`}>{dim.label} <AdminBadge id={dim.key} /></span>
                 <span className="text-[10px] text-muted">{min}{"\u2013"}{max} {dim.unit}</span>
               </div>
               {cfg.enabled && (

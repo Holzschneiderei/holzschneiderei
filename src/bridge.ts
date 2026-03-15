@@ -50,6 +50,7 @@ function localFallback(type: string, payload: Record<string, unknown>): void {
       break;
     case "config-save":
       localStorage.setItem("hz:config-save", JSON.stringify(payload));
+      if (payload.config) localStorage.setItem("hz:cms-config", JSON.stringify(payload.config));
       break;
     default:
       console.debug("[bridge:local]", type, payload);

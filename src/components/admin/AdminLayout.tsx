@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import AdminBadge from '../ui/AdminBadge';
 
 interface NavSection {
   id: string;
@@ -73,7 +74,7 @@ function NavItem({ section, active, onClick, summary }: NavItemProps) {
           <div className={`text-[11px] font-bold tracking-[0.03em] transition-colors duration-200 ${
             active ? 'text-brand' : 'text-text group-hover:text-brand'
           }`}>
-            {section.label}
+            {section.label} <AdminBadge id={section.id} />
           </div>
           {summary && (
             <div className="text-[10px] text-muted leading-tight mt-0.5 truncate">
@@ -161,7 +162,7 @@ function MobileTabBar({ activeId, onSelect }: MobileTabBarProps) {
   const activeGroup = NAV_GROUPS.find((g) => g.sections.some((s) => s.id === activeId));
 
   return (
-    <div className="admin-mobile-tabs sticky top-[52px] z-[9] bg-[var(--wz-bg,#f3f1ea)] border-b border-border">
+    <div className="admin-mobile-tabs z-[9] bg-[var(--wz-bg,#f3f1ea)] border-b border-border shrink-0">
       {/* Group pills row */}
       <div className="flex gap-1 px-3 pt-2 pb-1 scrollbar-none overflow-x-auto">
         {NAV_GROUPS.map((g) => {

@@ -4,6 +4,7 @@ import PropertyTabs from '../ui/PropertyTabs';
 import type { Tab } from '../ui/PropertyTabs';
 import ImageManager from '../ui/ImageManager';
 import ToggleSwitch from '../ui/ToggleSwitch';
+import AdminBadge from '../ui/AdminBadge';
 
 type Setter<T> = React.Dispatch<React.SetStateAction<T>>;
 
@@ -69,7 +70,7 @@ export default function AdminProducts({ products, setProducts, carousel }: Admin
               <div className="flex flex-col gap-3">
                 {/* Icon visibility + size */}
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[12px] font-semibold text-text">Icon anzeigen</span>
+                  <span className="text-[12px] font-semibold text-text">Icon anzeigen <AdminBadge id="showIcon" /></span>
                   <ToggleSwitch on={product.showIcon !== false} onChange={() => updateProduct(product.id, { showIcon: product.showIcon === false })} size="sm" />
                 </div>
                 {product.showIcon !== false && (
@@ -91,13 +92,13 @@ export default function AdminProducts({ products, setProducts, carousel }: Admin
 
                 {/* Description visibility toggle */}
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[12px] font-semibold text-text">Beschreibung anzeigen</span>
+                  <span className="text-[12px] font-semibold text-text">Beschreibung anzeigen <AdminBadge id="showDesc" /></span>
                   <ToggleSwitch on={product.showDesc !== false} onChange={() => updateProduct(product.id, { showDesc: product.showDesc === false })} size="sm" />
                 </div>
 
                 {/* Coming soon toggle */}
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[12px] font-semibold text-text">Coming Soon</span>
+                  <span className="text-[12px] font-semibold text-text">Coming Soon <AdminBadge id="comingSoon" /></span>
                   <ToggleSwitch on={product.comingSoon} onChange={() => toggleComingSoon(product.id)} size="sm" />
                 </div>
 
@@ -116,7 +117,7 @@ export default function AdminProducts({ products, setProducts, carousel }: Admin
                 {/* Steps list */}
                 {!product.comingSoon && product.steps.length > 0 && (
                   <div>
-                    <div className="text-[10px] font-bold text-muted tracking-widest uppercase mb-1.5">Schritte</div>
+                    <div className="text-[10px] font-bold text-muted tracking-widest uppercase mb-1.5">Schritte <AdminBadge id="steps" /></div>
                     <div className="flex flex-wrap gap-1">
                       {product.steps.map((step) => (
                         <span key={step} className="px-2 py-0.5 text-[10px] font-semibold bg-brand-light text-brand rounded-sm">
@@ -130,7 +131,7 @@ export default function AdminProducts({ products, setProducts, carousel }: Admin
                 {/* Constraints */}
                 {!product.comingSoon && product.constraints && Object.keys(product.constraints).length > 0 && (
                   <div>
-                    <div className="text-[10px] font-bold text-muted tracking-widest uppercase mb-1.5">Grenzen</div>
+                    <div className="text-[10px] font-bold text-muted tracking-widest uppercase mb-1.5">Grenzen <AdminBadge id="constraints" /></div>
                     <div className="text-[11px] text-muted">
                       Breite: {product.constraints.MIN_W}–{product.constraints.MAX_W} cm
                     </div>
@@ -300,7 +301,7 @@ export default function AdminProducts({ products, setProducts, carousel }: Admin
               <div className="flex items-center gap-2.5">
                 <span className="text-xl">{product.icon}</span>
                 <div>
-                  <div className="text-[13px] font-bold text-text">{product.label}</div>
+                  <div className="text-[13px] font-bold text-text">{product.label} <AdminBadge id={product.id} /></div>
                   <div className="text-[11px] text-muted">{product.desc}</div>
                 </div>
               </div>

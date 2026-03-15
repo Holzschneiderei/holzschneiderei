@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { autoResize, clearProgress, listen, loadProgress, requestCheckout, saveProgress, send, submitConfig } from "../bridge";
 import type { WizardContextValue } from "../context/WizardContext";
-import { berge, DEFAULT_CAROUSEL, DEFAULT_FORM, DEFAULT_TEXTS, DIM_FIELDS, FIXED_STEP_IDS, holzarten, OPTIONAL_STEPS, schriftarten } from "../data/constants";
+import { berge, buildDefaultProductStepConfig, DEFAULT_CAROUSEL, DEFAULT_FORM, DEFAULT_TEXTS, DIM_FIELDS, FIXED_STEP_IDS, holzarten, OPTIONAL_STEPS, schriftarten } from "../data/constants";
 import { DEFAULT_BERGE, DEFAULT_DARSTELLUNGEN, DEFAULT_EXTRAS_OPTIONS, DEFAULT_HAKEN_MATERIALIEN, DEFAULT_HOLZARTEN, DEFAULT_OBERFLAECHEN, DEFAULT_SCHRIFTARTEN } from "../data/optionLists";
 import { computeLimits, computePrice, DEFAULT_CONSTR, DEFAULT_PRICING, hooksFor, makeDefaultDimConfig } from "../data/pricing";
 import { DEFAULT_PRODUCTS, getTypForProduct } from "../data/products";
@@ -9,7 +9,7 @@ import { DEFAULT_SHOWROOM, hydrateForm } from "../data/showroom";
 import useConfigManager from "./useConfigManager";
 import useOptionList from "./useOptionList";
 import { generateAndSendScript } from "../lib/fusion-script-generator";
-import type { AppConfig, BergDisplay, CarouselConfig, CategoryVisibility, Constraints, DimConfig, FormState, Limits, Preset, Pricing, Product, Showroom, Texts } from "../types/config";
+import type { AppConfig, BergDisplay, CarouselConfig, CategoryVisibility, Constraints, DimConfig, FormState, Limits, Preset, Pricing, Product, ProductStepConfig, Showroom, Texts } from "../types/config";
 
 export interface UseWizardStateReturn {
   phase: string;
@@ -31,6 +31,8 @@ export interface UseWizardStateReturn {
   enabledSteps: Record<string, boolean>;
   stepOrder: string[];
   setStepOrder: React.Dispatch<React.SetStateAction<string[]>>;
+  productStepConfig: Record<string, ProductStepConfig>;
+  setProductStepConfig: React.Dispatch<React.SetStateAction<Record<string, ProductStepConfig>>>;
   categoryVisibility: CategoryVisibility;
   toggleCategory: (key: keyof CategoryVisibility) => void;
   products: Product[];
@@ -43,6 +45,8 @@ export interface UseWizardStateReturn {
   setShowroom: React.Dispatch<React.SetStateAction<Showroom>>;
   carousel: CarouselConfig;
   setCarousel: React.Dispatch<React.SetStateAction<CarouselConfig>>;
+  formDefaults: Partial<FormState>;
+  setFormDefaults: React.Dispatch<React.SetStateAction<Partial<FormState>>>;
   stepDefaults: Record<string, Partial<FormState>>;
   setStepDefaults: React.Dispatch<React.SetStateAction<Record<string, Partial<FormState>>>>;
   bergDisplay: BergDisplay;
@@ -87,6 +91,7 @@ export interface UseWizardStateReturn {
   setCheckoutError: React.Dispatch<React.SetStateAction<string | null>>;
   wizardCtx: WizardContextValue;
   progressLoaded: boolean;
+  configLoaded: boolean;
   configManagerRef: React.RefObject<ReturnType<typeof useConfigManager>>;
 }
 
@@ -101,20 +106,72 @@ export default function useWizardState(cachedConfig: Partial<AppConfig> | null):
   });
   const isAdmin = mode !== "workflow";
   const [pricing, setPricing] = useState<Pricing>(() => cachedConfig?.pricing ?? { ...DEFAULT_PRICING });
-  const [stepOrder, setStepOrder] = useState<string[]>(() =>
-    cachedConfig?.stepOrder ?? [...OPTIONAL_STEPS.filter((s) => s.defaultOn).map((s) => s.id), ...FIXED_STEP_IDS]
-  );
+  const [productStepConfig, setProductStepConfig] = useState<Record<string, ProductStepConfig>>(() => {
+    // v4 migration helper: rewrite legacy "motiv" step ID to product-specific step
+    const migrateMotivStep = (config: Record<string, ProductStepConfig>, prods: Product[]): Record<string, ProductStepConfig> => {
+      const result: Record<string, ProductStepConfig> = {};
+      for (const [pid, cfg] of Object.entries(config)) {
+        const prod = prods.find(p => p.id === pid);
+        const newId = prod && getTypForProduct(prod) === "bergmotiv" ? "berg-motiv" : "schriftzug-motiv";
+        let stepOrder = cfg.stepOrder.map(id => id === "motiv" ? newId : id);
+        // Deduplicate stepOrder while preserving order
+        stepOrder = [...new Set(stepOrder)];
+        const enabledSteps: Record<string, boolean> = {};
+        for (const [id, val] of Object.entries(cfg.enabledSteps)) {
+          enabledSteps[id === "motiv" ? newId : id] = val;
+        }
+        // Ensure both new step IDs exist in enabledSteps
+        if (!(("schriftzug-motiv") in enabledSteps)) enabledSteps["schriftzug-motiv"] = false;
+        if (!(("berg-motiv") in enabledSteps)) enabledSteps["berg-motiv"] = false;
+        result[pid] = { ...cfg, stepOrder, enabledSteps };
+      }
+      return result;
+    };
+
+    if (cachedConfig?.productStepConfig) {
+      const prods = cachedConfig?.products ?? DEFAULT_PRODUCTS.map(p => ({ ...p }));
+      const cfg = cachedConfig.productStepConfig;
+      // Check if migration is needed (any product still has "motiv" in stepOrder or enabledSteps)
+      const needsMigration = Object.values(cfg).some(c => c.stepOrder.includes("motiv") || "motiv" in c.enabledSteps);
+      // Also check for duplicate stepOrder entries
+      const hasDuplicates = Object.values(cfg).some(c => new Set(c.stepOrder).size !== c.stepOrder.length);
+      return (needsMigration || hasDuplicates) ? migrateMotivStep(cfg, prods) : cfg;
+    }
+    const prods = cachedConfig?.products ?? DEFAULT_PRODUCTS.map(p => ({ ...p }));
+    // v3 migration: distribute flat step config into per-product config
+    if (cachedConfig?.enabledSteps || cachedConfig?.stepOrder) {
+      const flatEnabled = cachedConfig.enabledSteps ?? OPTIONAL_STEPS.reduce<Record<string, boolean>>((acc, s) => ({ ...acc, [s.id]: s.defaultOn }), {});
+      const flatOrder = cachedConfig.stepOrder ?? [...OPTIONAL_STEPS.filter(s => s.defaultOn).map(s => s.id), ...FIXED_STEP_IDS];
+      const flatDefaults = cachedConfig.stepDefaults ?? {};
+      const result: Record<string, ProductStepConfig> = {};
+      for (const p of prods) {
+        // Include all optional steps for each product (not just the blueprint steps)
+        const allEnabled: Record<string, boolean> = {};
+        for (const s of OPTIONAL_STEPS) {
+          allEnabled[s.id] = flatEnabled[s.id] ?? false;
+        }
+        const remaining = OPTIONAL_STEPS
+          .filter(s => !flatOrder.includes(s.id))
+          .map(s => s.id);
+        result[p.id] = {
+          enabledSteps: allEnabled,
+          stepOrder: [...flatOrder, ...remaining],
+          stepDefaults: { ...flatDefaults },
+        };
+      }
+      return result;
+    }
+    return buildDefaultProductStepConfig(prods);
+  });
   const [constr, setConstr] = useState<Constraints>(() => cachedConfig?.constr ?? { ...DEFAULT_CONSTR });
   const [dimConfig, setDimConfig] = useState<DimConfig>(() => cachedConfig?.dimConfig ?? makeDefaultDimConfig(DEFAULT_CONSTR));
-  const [enabledSteps, setEnabledSteps] = useState<Record<string, boolean>>(() =>
-    cachedConfig?.enabledSteps ?? OPTIONAL_STEPS.reduce<Record<string, boolean>>((acc, s) => ({ ...acc, [s.id]: s.defaultOn }), {})
-  );
   const [wizardIndex, setWizardIndex] = useState(0);
-  const [form, setForm] = useState<FormState>({ ...DEFAULT_FORM });
+  const [formDefaults, setFormDefaults] = useState<Partial<FormState>>(() => cachedConfig?.formDefaults ?? {});
+  const [form, setForm] = useState<FormState>(() => ({ ...DEFAULT_FORM, ...cachedConfig?.formDefaults }));
   const [errors, setErrors] = useState<Partial<Record<keyof FormState, string | boolean>>>({});
 
   const [categoryVisibility, setCategoryVisibility] = useState<CategoryVisibility>(() =>
-    cachedConfig?.categoryVisibility ?? { holzarten: true, oberflaechen: true, extras: true, hakenMaterialien: true, darstellungen: true }
+    cachedConfig?.categoryVisibility ?? { holzarten: true, oberflaechen: true, extras: true, haken: true, hakenMaterialien: true, darstellungen: true }
   );
   const toggleCategory = (key: keyof CategoryVisibility) => setCategoryVisibility((p) => ({ ...p, [key]: !p[key] }));
 
@@ -132,8 +189,36 @@ export default function useWizardState(cachedConfig: Partial<AppConfig> | null):
   const [texts, setTexts] = useState<Texts>(() => cachedConfig?.texts ?? JSON.parse(JSON.stringify(DEFAULT_TEXTS)));
   const [showroom, setShowroom] = useState<Showroom>(() => cachedConfig?.showroom ?? JSON.parse(JSON.stringify(DEFAULT_SHOWROOM)));
   const [carousel, setCarousel] = useState<CarouselConfig>(() => cachedConfig?.carousel ?? { ...DEFAULT_CAROUSEL });
-  const [stepDefaults, setStepDefaults] = useState<Record<string, Partial<FormState>>>(() => cachedConfig?.stepDefaults ?? {});
   const activeProduct = useMemo(() => products.find((p) => p.id === form.product && p.enabled && !p.comingSoon) ?? null, [products, form.product]);
+
+  // Per-product derived step state
+  const currentProductConfig = useMemo(() => activeProduct ? productStepConfig[activeProduct.id] ?? null : null, [productStepConfig, activeProduct]);
+  const enabledSteps = useMemo(() => currentProductConfig?.enabledSteps ?? {}, [currentProductConfig]);
+  const stepOrder = useMemo(() => currentProductConfig?.stepOrder ?? [], [currentProductConfig]);
+  const stepDefaults = useMemo(() => currentProductConfig?.stepDefaults ?? {}, [currentProductConfig]);
+
+  // Wrapper setters that operate on the active product's config
+  const setStepOrder: React.Dispatch<React.SetStateAction<string[]>> = useCallback((action) => {
+    if (!activeProduct) return;
+    const pid = activeProduct.id;
+    setProductStepConfig(prev => {
+      const cfg = prev[pid];
+      if (!cfg) return prev;
+      const newOrder = typeof action === 'function' ? action(cfg.stepOrder) : action;
+      return { ...prev, [pid]: { ...cfg, stepOrder: newOrder } };
+    });
+  }, [activeProduct]);
+
+  const setStepDefaults: React.Dispatch<React.SetStateAction<Record<string, Partial<FormState>>>> = useCallback((action) => {
+    if (!activeProduct) return;
+    const pid = activeProduct.id;
+    setProductStepConfig(prev => {
+      const cfg = prev[pid];
+      if (!cfg) return prev;
+      const newDefaults = typeof action === 'function' ? action(cfg.stepDefaults) : action;
+      return { ...prev, [pid]: { ...cfg, stepDefaults: newDefaults } };
+    });
+  }, [activeProduct]);
 
   const [bergDisplay, setBergDisplay] = useState<BergDisplay>(() => cachedConfig?.bergDisplay ?? { mode: "relief", showName: true, showHeight: true, showRegion: true, labelFont: "" });
   const setBergDisp = (key: keyof BergDisplay, val: string | boolean) => setBergDisplay((p) => ({ ...p, [key]: val }));
@@ -158,7 +243,7 @@ export default function useWizardState(cachedConfig: Partial<AppConfig> | null):
     enabledSchriftarten: schriftList.enabled, setEnabledSchriftarten: schriftList.setEnabled,
     bergeItems: bergList.items, setBergeItems: bergList.setItems,
     enabledBerge: bergList.enabled, setEnabledBerge: bergList.setEnabled,
-    bergDisplay, setBergDisplay, enabledSteps, setEnabledSteps, pricing, setPricing, stepOrder, setStepOrder,
+    bergDisplay, setBergDisplay, productStepConfig, setProductStepConfig, pricing, setPricing,
     oberflaechenItems: oberflaechenList.items, setOberflaechenItems: oberflaechenList.setItems,
     extrasItems: extrasList.items, setExtrasItems: extrasList.setItems,
     hakenMatItems: hakenMatList.items, setHakenMatItems: hakenMatList.setItems,
@@ -169,7 +254,7 @@ export default function useWizardState(cachedConfig: Partial<AppConfig> | null):
     texts, setTexts,
     showroom, setShowroom,
     carousel, setCarousel,
-    stepDefaults, setStepDefaults,
+    formDefaults, setFormDefaults,
   });
 
   const [shake, setShake] = useState(false);
@@ -182,6 +267,7 @@ export default function useWizardState(cachedConfig: Partial<AppConfig> | null):
   const [_configId, setConfigId] = useState<string | null>(null);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [progressLoaded, setProgressLoaded] = useState(false);
+  const [configLoaded, setConfigLoaded] = useState(!!cachedConfig);
 
   const formRef = useRef(form);
   formRef.current = form;
@@ -191,6 +277,8 @@ export default function useWizardState(cachedConfig: Partial<AppConfig> | null):
   progressLoadedRef.current = progressLoaded;
   const configManagerRef = useRef(configManager);
   configManagerRef.current = configManager;
+  const configLoadedRef = useRef(configLoaded);
+  configLoadedRef.current = configLoaded;
   const productsRef = useRef(products);
   productsRef.current = products;
   const constrRef = useRef(constr);
@@ -203,14 +291,25 @@ export default function useWizardState(cachedConfig: Partial<AppConfig> | null):
   const totalSteps = activeSteps.length;
   const currentStepId = activeSteps[wizardIndex] ?? "";
 
-  const toggleStep = (id: string) => { const s = OPTIONAL_STEPS.find((x) => x.id === id); if (s?.required) return; setEnabledSteps((p) => ({ ...p, [id]: !p[id] })); };
+  const toggleStep = (id: string) => {
+    if (!activeProduct) return;
+    const pid = activeProduct.id;
+    setProductStepConfig(prev => {
+      const cfg = prev[pid];
+      if (!cfg) return prev;
+      return { ...prev, [pid]: { ...cfg, enabledSteps: { ...cfg.enabledSteps, [id]: !cfg.enabledSteps[id] } } };
+    });
+  };
   const set = useCallback(<K extends keyof FormState>(key: K, val: FormState[K]) => { setForm((p) => ({ ...p, [key]: val })); setErrors((p) => { const n = { ...p }; delete n[key]; return n; }); }, []);
   const setFieldError = useCallback((key: keyof FormState, msg: string) => setErrors((p) => msg ? { ...p, [key]: msg } : (() => { const n = { ...p }; delete n[key]; return n; })()), []);
   const toggleExtra = useCallback((val: string) => setForm((p) => ({ ...p, extras: p.extras.includes(val) ? p.extras.filter((v) => v !== val) : [...p.extras, val] })), []);
 
   const startWizard = () => {
     const nf = { ...form };
-    OPTIONAL_STEPS.forEach((s) => { if (!enabledSteps[s.id] && s.defaults) Object.assign(nf, s.defaults, stepDefaults[s.id]); });
+    const prodCfg = productStepConfig[form.product];
+    const pEnabled = prodCfg?.enabledSteps ?? {};
+    const pDefaults = prodCfg?.stepDefaults ?? {};
+    OPTIONAL_STEPS.forEach((s) => { if (!pEnabled[s.id] && s.defaults) Object.assign(nf, s.defaults, pDefaults[s.id]); });
     const lim = computeLimits(nf, constr);
     const w = parseInt(nf.breite, 10) || lim.minW;
     nf.breite = String(Math.max(lim.minW, Math.min(lim.maxW, w)));
@@ -226,8 +325,11 @@ export default function useWizardState(cachedConfig: Partial<AppConfig> | null):
     if (prod) {
       hydrated.typ = getTypForProduct(prod);
     }
+    const presetCfg = productStepConfig[preset.productId ?? ''];
+    const presetEnabled = presetCfg?.enabledSteps ?? {};
+    const presetDefaults = presetCfg?.stepDefaults ?? {};
     OPTIONAL_STEPS.forEach((s) => {
-      if (!enabledSteps[s.id] && s.defaults) Object.assign(hydrated, s.defaults, stepDefaults[s.id]);
+      if (!presetEnabled[s.id] && s.defaults) Object.assign(hydrated, s.defaults, presetDefaults[s.id]);
     });
     const lim = computeLimits(hydrated, constr);
     const w = parseInt(hydrated.breite, 10) || lim.minW;
@@ -240,7 +342,7 @@ export default function useWizardState(cachedConfig: Partial<AppConfig> | null):
     setNavDir(1);
     setAnimKey(k => k + 1);
     if (preset.clickBehavior === "summary") {
-      const steps = [...(prod?.steps || []).filter(id => enabledSteps[id] || FIXED_STEP_IDS.includes(id))];
+      const steps = [...(prod?.steps || []).filter(id => presetEnabled[id] || FIXED_STEP_IDS.includes(id))];
       setWizardIndex(Math.max(0, steps.length - 1));
       setPhase("wizard");
     } else {
@@ -253,14 +355,12 @@ export default function useWizardState(cachedConfig: Partial<AppConfig> | null):
 
   const validate = (): boolean => {
     const e: Partial<Record<keyof FormState, string | boolean>> = {};
-    if (currentStepId === "motiv") {
-      if (form.typ === "schriftzug") {
-        if (!form.schriftzug.trim()) e.schriftzug = true;
-        if (limits.textTooLong) e.schriftzug = true;
-        if (!form.schriftart) e.schriftart = true;
-      }
-      if (form.typ === "bergmotiv" && !form.berg) e.berg = true;
+    if (currentStepId === "schriftzug-motiv") {
+      if (!form.schriftzug.trim()) e.schriftzug = true;
+      if (limits.textTooLong) e.schriftzug = true;
+      if (!form.schriftart) e.schriftart = true;
     }
+    if (currentStepId === "berg-motiv" && !form.berg) e.berg = true;
     if (currentStepId === "holzart" && !form.holzart) e.holzart = true;
     if (currentStepId === "masse") {
       DIM_FIELDS.forEach((d) => {
@@ -321,6 +421,7 @@ export default function useWizardState(cachedConfig: Partial<AppConfig> | null):
             try { localStorage.setItem("hz:cms-config", JSON.stringify(msg.config)); } catch {}
           }
         }
+        setConfigLoaded(true);
       },
       "set-mode": (msg) => { if (msg.mode) setMode(msg.mode); },
       "set-background": (msg) => { if (msg.color) document.documentElement.style.setProperty("--wz-bg", msg.color); },
@@ -367,7 +468,9 @@ export default function useWizardState(cachedConfig: Partial<AppConfig> | null):
       },
     });
     send("ready"); loadProgress();
-    return () => { cleanupResize(); cleanupListen(); };
+    /* Fallback: if no config-load arrives within 3s, show the UI anyway */
+    const configTimeout = setTimeout(() => { if (!configLoadedRef.current) setConfigLoaded(true); }, 3000);
+    return () => { cleanupResize(); cleanupListen(); clearTimeout(configTimeout); };
   }, []);
 
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -402,12 +505,14 @@ export default function useWizardState(cachedConfig: Partial<AppConfig> | null):
     pricing, setPricing, constr, dimConfig,
     setDim, addPreset, removePreset, setConstrVal,
     enabledSteps, stepOrder, setStepOrder,
+    productStepConfig, setProductStepConfig,
     categoryVisibility, toggleCategory,
     products, setProducts,
     fusionEnabled, setFusionEnabled,
     texts, setTexts,
     showroom, setShowroom,
     carousel, setCarousel,
+    formDefaults, setFormDefaults,
     stepDefaults, setStepDefaults,
     bergDisplay, setBergDisp,
     limits, activeSteps, totalSteps, wizardIndex, setWizardIndex, currentStepId,
@@ -419,6 +524,6 @@ export default function useWizardState(cachedConfig: Partial<AppConfig> | null):
     startWizard, startPreset, triggerShake, validate, next, prev, doSubmit,
     shake, navDir, setNavDir, animKey, setAnimKey, shellRef,
     submitting, checkoutError, setConfigId, setSubmitting, setCheckoutError,
-    wizardCtx, progressLoaded,
+    wizardCtx, progressLoaded, configLoaded,
   };
 }

@@ -1,6 +1,7 @@
 import type React from 'react';
 import { DEFAULT_TEXTS } from '../../data/constants';
 import type { Texts } from '../../types/config';
+import AdminBadge from '../ui/AdminBadge';
 
 type Setter<T> = React.Dispatch<React.SetStateAction<T>>;
 
@@ -62,7 +63,7 @@ export default function AdminProduktwahl({ texts, setTexts }: AdminProduktwahlPr
                     visible ? 'left-[16px]' : 'left-[2px]'
                   }`} />
                 </button>
-                <label className="text-[10px] font-bold tracking-[0.06em] uppercase text-muted">{label}</label>
+                <label className="text-[10px] font-bold tracking-[0.06em] uppercase text-muted">{label} <AdminBadge id={key} /></label>
               </div>
               {visible && !isDefault && (
                 <button

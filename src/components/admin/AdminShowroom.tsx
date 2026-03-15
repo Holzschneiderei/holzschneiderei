@@ -6,6 +6,7 @@ import ImageManager from '../ui/ImageManager';
 import PropertyTabs from '../ui/PropertyTabs';
 import type { Tab } from '../ui/PropertyTabs';
 import ToggleSwitch from '../ui/ToggleSwitch';
+import AdminBadge from '../ui/AdminBadge';
 import PresetWizard from './PresetWizard';
 
 type Setter<T> = React.Dispatch<React.SetStateAction<T>>;
@@ -80,7 +81,7 @@ export default function AdminShowroom({ showroom, setShowroom, products, carouse
     <div className="flex flex-col gap-5">
       {/* Layout settings */}
       <div className="flex flex-col gap-3">
-        <div className="text-[10px] font-bold text-muted tracking-widest uppercase">Layout</div>
+        <div className="text-[10px] font-bold text-muted tracking-widest uppercase">Layout <AdminBadge id="showroomLayout" /></div>
 
         {/* Layout picker */}
         <div>
@@ -126,11 +127,11 @@ export default function AdminShowroom({ showroom, setShowroom, products, carouse
 
         {/* Global toggles */}
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[12px] font-semibold text-text">Preis anzeigen</span>
+          <span className="text-[12px] font-semibold text-text">Preis anzeigen <AdminBadge id="showPrice" /></span>
           <ToggleSwitch on={showroom.showPrice} onChange={() => updateShowroom({ showPrice: !showroom.showPrice })} size="sm" />
         </div>
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[12px] font-semibold text-text">Spezifikationen anzeigen</span>
+          <span className="text-[12px] font-semibold text-text">Spezifikationen anzeigen <AdminBadge id="showSpecs" /></span>
           <ToggleSwitch on={showroom.showSpecs} onChange={() => updateShowroom({ showSpecs: !showroom.showSpecs })} size="sm" />
         </div>
       </div>
@@ -139,7 +140,7 @@ export default function AdminShowroom({ showroom, setShowroom, products, carouse
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <div className="text-[10px] font-bold text-muted tracking-widest uppercase">
-            Presets ({showroom.presets.length})
+            Presets ({showroom.presets.length}) <AdminBadge id="presets" />
           </div>
           <button
             onClick={addPreset}
@@ -190,7 +191,7 @@ export default function AdminShowroom({ showroom, setShowroom, products, carouse
                     </button>
                   </div>
                   <div className="min-w-0">
-                    <div className="text-[13px] font-bold text-text truncate">{displayTitle}</div>
+                    <div className="text-[13px] font-bold text-text truncate">{displayTitle} <AdminBadge id={preset.id} /></div>
                     <div className="text-[11px] text-muted truncate">
                       {product ? product.label : 'Kein Produkt'}
                     </div>

@@ -4,14 +4,13 @@ import { schriftarten, t } from "../../data/constants";
 import Fade from "../ui/Fade";
 import SelectionCard from "../ui/SelectionCard";
 
-export default function StepMotiv() {
-  const { form, set, errors, limits, constr, activeSchriftarten, activeBerge, bergDisplay } = useWizard();
+export default function StepSchriftzugMotiv() {
+  const { form, set, errors, limits, constr, activeSchriftarten } = useWizard();
   const fontObj = schriftarten.find((f) => f.value === form.schriftart);
 
   return (
     <>
-      {/* Schriftzug input — shared between schriftzug and garderobe products */}
-      {form.typ === "schriftzug" && (<Fade><div className="p-5 bg-field border border-border rounded-[4px]">
+      <Fade><div className="p-5 bg-field border border-border rounded-[4px]">
         <label htmlFor="schriftzug-input" className="block text-sm font-semibold mb-2 text-text">Dein Schriftzug <span className="text-error" aria-hidden="true">*</span><span className="sr-only"> (erforderlich)</span></label>
         <input id="schriftzug-input" type="text" maxLength={30} placeholder="z.B. Willkommen, Familie Müller …" value={form.schriftzug} onChange={(e: React.ChangeEvent<HTMLInputElement>) => set("schriftzug", e.target.value)}
           aria-invalid={errors.schriftzug ? true : undefined}
@@ -66,33 +65,9 @@ export default function StepMotiv() {
             <text x="140" y="34" textAnchor="middle" fontSize="12" fill={t.brand} fontWeight="800" letterSpacing=".1em" fontFamily="system-ui">{form.schriftzug.toUpperCase()}</text>
           </svg>
         </div>)}
-      </div></Fade>)}
+      </div></Fade>
 
-      {/* Berg selection */}
-      {form.typ === "bergmotiv" && (<Fade><div className="p-5 bg-field border border-border rounded-[4px]">
-        <div role="radiogroup" aria-label="Berg auswählen" aria-required="true">
-          <div className="block text-sm font-semibold mb-2 text-text" aria-hidden="true">Berg ausw{"ä"}hlen <span className="text-error">*</span></div>
-          <div className="grid grid-cols-2 gap-3 mt-2.5 cq-berg-3 cq-berg-4">
-            {activeBerge.map((b) => {
-              const on = form.berg === b.value;
-              const lf = bergDisplay.labelFont ? schriftarten.find((f) => f.value === bergDisplay.labelFont) : null;
-              return (
-                <SelectionCard key={b.value} selected={on} onClick={() => set("berg", b.value)}
-                  role="radio" aria-checked={on}
-                  shade="light" className="flex flex-col items-center gap-1.5 py-3.5 px-2.5 text-center">
-                  <svg aria-hidden="true" viewBox="0 0 100 70" className="w-full h-11" preserveAspectRatio="none">
-                    <path d={b.path as string} fill={bergDisplay.mode === "clean" ? "none" : (on ? "rgba(31,59,49,.1)" : "rgba(200,197,187,.15)")} stroke={on ? t.brand : t.muted} strokeWidth={on ? "2" : "1.2"} strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                  {bergDisplay.showName && <span className={`text-xs font-bold ${on ? 'text-brand' : 'text-text'}`} style={{ fontFamily: (lf?.family as string) || "inherit" }}>{b.label}</span>}
-                  {(bergDisplay.showHeight || bergDisplay.showRegion) && <span className="text-[10px] text-muted">{[bergDisplay.showHeight && (b.hoehe as string), bergDisplay.showRegion && (b.region as string)].filter(Boolean).join(" \u00B7 ")}</span>}
-                </SelectionCard>
-              );
-            })}
-          </div>
-        </div>
-      </div></Fade>)}
-
-      {(errors.schriftzug || errors.schriftart || errors.berg) && <p role="alert" className="text-sm text-error text-center mt-3">{errors.schriftzug ? "Bitte gib einen Schriftzug ein." : errors.schriftart ? "Bitte w\u00E4hle eine Schriftart." : "Bitte w\u00E4hle einen Berg."}</p>}
+      {(errors.schriftzug || errors.schriftart) && <p role="alert" className="text-sm text-error text-center mt-3">{errors.schriftzug ? "Bitte gib einen Schriftzug ein." : "Bitte w\u00E4hle eine Schriftart."}</p>}
     </>
   );
 }

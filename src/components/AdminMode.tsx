@@ -1,13 +1,17 @@
 import { lazy, Suspense } from "react";
 import { clearProgress } from "../bridge";
 import { DEFAULT_FORM, OPTIONAL_STEPS } from "../data/constants";
+import AdminBadge from "./ui/AdminBadge";
 import { WizardProvider } from "../context/WizardContext";
 import PhaseTypen from "./phases/PhaseTypen";
 import PhaseWizard from "./phases/PhaseWizard";
 import StepAusfuehrung from "./steps/StepAusfuehrung";
+import StepBergMotiv from "./steps/StepBergMotiv";
 import StepDarstellung from "./steps/StepDarstellung";
 import StepExtras from "./steps/StepExtras";
 import StepHolzart from "./steps/StepHolzart";
+import StepMasse from "./steps/StepMasse";
+import StepSchriftzugMotiv from "./steps/StepSchriftzugMotiv";
 import type { UseWizardStateReturn } from "../hooks/useWizardState";
 import type { UseAdminStateReturn } from "../hooks/useAdminState";
 import type { OptionPanelDef, StepDefaultOption } from "./admin/AdminStepOptions";
@@ -15,8 +19,8 @@ import type { OptionPanelDef, StepDefaultOption } from "./admin/AdminStepOptions
 const AdminGate = lazy(() => import("./admin/AdminGate"));
 const AdminHeader = lazy(() => import("./admin/AdminHeader"));
 const AdminLayout = lazy(() => import("./admin/AdminLayout"));
-const AdminTypeDefaults = lazy(() => import("./admin/AdminTypeDefaults"));
-const AdminBergDisplay = lazy(() => import("./admin/AdminBergDisplay"));
+const AdminSchriftzugDefaults = lazy(() => import("./admin/AdminSchriftzugDefaults"));
+const AdminBergDefaults = lazy(() => import("./admin/AdminBergDefaults"));
 const AdminConstraints = lazy(() => import("./admin/AdminConstraints"));
 const AdminOptionList = lazy(() => import("./admin/AdminOptionList"));
 const AdminDimensions = lazy(() => import("./admin/AdminDimensions"));
@@ -64,15 +68,24 @@ export default function AdminMode({ ws, admin }: AdminModeProps) {
     { id: 'extras', icon: 'X', label: 'Extras', categoryKey: 'extras',
       summary: ws.categoryVisibility.extras ? `${ws.extrasList.activeItems.length} von ${ws.extrasList.items.length} aktiv` : "Ausgeblendet",
       content: <AdminOptionList items={ws.extrasList.items} onToggle={ws.extrasList.toggleItem} onAdd={ws.extrasList.addItem} onRemove={ws.extrasList.removeItem} onUpdate={ws.extrasList.updateItem} onReorder={ws.extrasList.reorderItems} addPlaceholder="Neues Extra..." renderMeta={(item) => item.meta?.icon ? <span className="text-sm">{item.meta.icon as string}</span> : null} /> },
+    { id: 'haken', icon: '\u{1FA9D}', label: 'Haken', categoryKey: 'haken',
+      summary: ws.categoryVisibility.haken !== false ? 'Sichtbar' : 'Ausgeblendet',
+      content: <div className="text-[11px] text-muted">Haken-Anzahl wird im Wizard angezeigt, wenn sichtbar.</div> },
     { id: 'hakenMaterialien', icon: 'K', label: 'Hakenmaterial', categoryKey: 'hakenMaterialien',
       summary: ws.categoryVisibility.hakenMaterialien ? `${ws.hakenMatList.activeItems.length} von ${ws.hakenMatList.items.length} aktiv` : "Ausgeblendet",
       content: <AdminOptionList items={ws.hakenMatList.items} onToggle={ws.hakenMatList.toggleItem} onAdd={ws.hakenMatList.addItem} onRemove={ws.hakenMatList.removeItem} onUpdate={ws.hakenMatList.updateItem} onReorder={ws.hakenMatList.reorderItems} addPlaceholder="Neues Material..." /> },
     { id: 'hutablage', icon: 'H', label: 'Hutablage', categoryKey: 'hutablage',
       summary: ws.categoryVisibility.hutablage !== false ? "Sichtbar" : "Ausgeblendet",
       content: <div className="text-[11px] text-muted">Hutablage Ja/Nein wird im Wizard angezeigt, wenn sichtbar.</div> },
+    { id: 'dimensionPresets', icon: 'P', label: 'Eingabe & Presets',
+      summary: `${Object.keys(ws.dimConfig).length} Felder konfiguriert`,
+      content: <AdminDimensions constr={ws.constr} dimConfig={ws.dimConfig} setDim={ws.setDim} addPreset={ws.addPreset} removePreset={ws.removePreset} /> },
     { id: 'darstellungen', icon: 'D', label: 'Darstellungen', categoryKey: 'darstellungen',
       summary: ws.categoryVisibility.darstellungen ? `${ws.darstellungList.activeItems.length} von ${ws.darstellungList.items.length} aktiv` : "Ausgeblendet",
       content: <AdminOptionList items={ws.darstellungList.items} onToggle={ws.darstellungList.toggleItem} onAdd={ws.darstellungList.addItem} onRemove={ws.darstellungList.removeItem} onUpdate={ws.darstellungList.updateItem} onReorder={ws.darstellungList.reorderItems} addPlaceholder="Neue Darstellung..." /> },
+    { id: 'schriftzugVorgaben', icon: 'T', label: 'Schriftzug-Vorgaben',
+      summary: `Schriftzug: ${ws.form.schriftzug || '(leer)'}`,
+      content: <AdminSchriftzugDefaults form={ws.form} set={ws.set} setFormDefaults={ws.setFormDefaults} constr={ws.constr} limits={ws.limits} schriftartenItems={ws.schriftList.items} /> },
     { id: 'schriftarten', icon: 'S', label: 'Schriftarten',
       summary: `${ws.schriftList.activeItems.length} von ${ws.schriftList.items.length} aktiv`,
       content: <AdminOptionList
@@ -109,9 +122,9 @@ export default function AdminMode({ ws, admin }: AdminModeProps) {
           </>
         )}
       /> },
-    { id: 'bergDisplay', icon: 'B', label: 'Bergmotiv',
-      summary: `${ws.bergDisplay.mode === "relief" ? "Relief" : "Clean"} · ${[ws.bergDisplay.showName && "Name", ws.bergDisplay.showHeight && "H\u00F6he", ws.bergDisplay.showRegion && "Region"].filter(Boolean).join(", ") || "Keine Labels"}`,
-      content: <AdminBergDisplay bergDisplay={ws.bergDisplay} setBergDisp={ws.setBergDisp} /> },
+    { id: 'bergVorgaben', icon: 'B', label: 'Berg-Vorgaben',
+      summary: `${ws.bergDisplay.mode === "relief" ? "Relief" : "Clean"} · ${ws.bergList.items.find(b => b.value === ws.form.berg)?.label || '(keiner)'}`,
+      content: <AdminBergDefaults form={ws.form} set={ws.set} bergeItems={ws.bergList.items} bergDisplay={ws.bergDisplay} setBergDisp={ws.setBergDisp} /> },
   ];
 
   const stepDefaultOptions: Record<string, StepDefaultOption[]> = {
@@ -129,34 +142,20 @@ export default function AdminMode({ ws, admin }: AdminModeProps) {
 
   const adminSectionContent: Record<string, { title: string; desc: string; content: React.ReactNode; after?: React.ReactNode }> = {
     products: {
-      title: "Produkte & Typen", desc: "Produkte verwalten, Typ-Vorgaben und Schriftzug/Berg konfigurieren",
-      content: (
-        <>
-          <AdminProducts products={ws.products} setProducts={ws.setProducts} carousel={ws.carousel} />
-          <div className="border-t border-border my-5" />
-          <h3 className="text-[11px] font-bold tracking-[0.06em] uppercase text-muted mb-3">Produkt-Typ Vorgaben</h3>
-          <AdminTypeDefaults form={ws.form} set={ws.set} constr={ws.constr} limits={ws.limits} schriftartenItems={ws.schriftList.items} bergeItems={ws.bergList.items} bergDisplay={ws.bergDisplay} />
-        </>
-      ),
+      title: "Produkte & Typen", desc: "Produkte aktivieren, gruppieren und Bilder verwalten",
+      content: <AdminProducts products={ws.products} setProducts={ws.setProducts} carousel={ws.carousel} />,
     },
     options: {
       title: "Schritte & Optionen", desc: "Wizard-Schritte aktivieren, sortieren und Optionen verwalten",
-      content: <AdminStepOptions enabledSteps={ws.enabledSteps} toggleStep={ws.toggleStep} stepOrder={ws.stepOrder} setStepOrder={ws.setStepOrder} optionPanels={optionPanels} categoryVisibility={ws.categoryVisibility} onToggleCategory={ws.toggleCategory} onPanelChange={admin.handleOptionPanelChange} texts={ws.texts} setTexts={ws.setTexts} stepDefaults={ws.stepDefaults} setStepDefaults={ws.setStepDefaults} stepDefaultOptions={stepDefaultOptions} />,
+      content: <AdminStepOptions productStepConfig={ws.productStepConfig} setProductStepConfig={ws.setProductStepConfig} products={ws.products} optionPanels={optionPanels} categoryVisibility={ws.categoryVisibility} onToggleCategory={ws.toggleCategory} onPanelChange={admin.handleOptionPanelChange} texts={ws.texts} setTexts={ws.setTexts} stepDefaultOptions={stepDefaultOptions} />,
     },
     produktwahl: {
       title: "Produktwahl", desc: "Texte auf der Startseite des Konfigurators anpassen",
       content: <AdminProduktwahl texts={ws.texts} setTexts={ws.setTexts} />,
     },
     dimensions: {
-      title: "Masse & Grenzen", desc: "Abmessungen, Eingabemodi und Produktgrenzen",
-      content: (
-        <>
-          <AdminConstraints constr={ws.constr} setConstrVal={ws.setConstrVal} limits={ws.limits} />
-          <div className="border-t border-border my-5" />
-          <h3 className="text-[11px] font-bold tracking-[0.06em] uppercase text-muted mb-3">Eingabemodus & Presets</h3>
-          <AdminDimensions constr={ws.constr} dimConfig={ws.dimConfig} setDim={ws.setDim} addPreset={ws.addPreset} removePreset={ws.removePreset} />
-        </>
-      ),
+      title: "Masse & Grenzen", desc: "Min/Max-Werte und Produktgrenzen",
+      content: <AdminConstraints constr={ws.constr} setConstrVal={ws.setConstrVal} limits={ws.limits} />,
     },
     pricing: { title: "Preiskalkulation", desc: "Material-, Arbeits- und Extras-Kosten, Marge", content: <AdminPricing pricing={ws.pricing} setPricing={ws.setPricing} oberflaechenList={ws.oberflaechenList} extrasList={ws.extrasList} hakenMatList={ws.hakenMatList} />, after: <div className="mt-5"><FinancialSummary form={ws.form} pricing={ws.pricing} activeProduct={ws.activeProduct ?? undefined} /></div> },
     showroom: {
@@ -177,37 +176,37 @@ export default function AdminMode({ ws, admin }: AdminModeProps) {
         return (
           <div className="flex flex-col gap-3">
             <div>
-              <label className="block text-[10px] font-bold text-muted tracking-widest uppercase mb-1">Disclaimer</label>
+              <label className="block text-[10px] font-bold text-muted tracking-widest uppercase mb-1">Disclaimer <AdminBadge id="disclaimer" /></label>
               <textarea value={s.disclaimer ?? ''} onChange={(e) => update('disclaimer', e.target.value)}
                 placeholder="Unverbindliche Offerte inkl. Visualisierung. Lieferzeit: 4–8 Wochen. Montage schweizweit."
                 className="w-full h-16 px-2.5 py-2 text-[11px] font-body text-text bg-field border border-border rounded-sm resize-y" />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[10px] font-bold text-muted tracking-widest uppercase mb-1">Preis-Label</label>
+                <label className="block text-[10px] font-bold text-muted tracking-widest uppercase mb-1">Preis-Label <AdminBadge id="priceLabel" /></label>
                 <input type="text" value={s.priceLabel ?? ''} onChange={(e) => update('priceLabel', e.target.value)} placeholder="Richtpreis"
                   className="w-full h-7 px-2 text-[11px] font-body text-text bg-field border border-border rounded-sm" />
               </div>
               <div>
-                <label className="block text-[10px] font-bold text-muted tracking-widest uppercase mb-1">Preis-Hinweis</label>
+                <label className="block text-[10px] font-bold text-muted tracking-widest uppercase mb-1">Preis-Hinweis <AdminBadge id="priceHint" /></label>
                 <input type="text" value={s.priceHint ?? ''} onChange={(e) => update('priceHint', e.target.value)} placeholder="Unverbindlich · Endpreis gemäss Offerte"
                   className="w-full h-7 px-2 text-[11px] font-body text-text bg-field border border-border rounded-sm" />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[10px] font-bold text-muted tracking-widest uppercase mb-1">Datenschutz-URL</label>
+                <label className="block text-[10px] font-bold text-muted tracking-widest uppercase mb-1">Datenschutz-URL <AdminBadge id="privacyUrl" /></label>
                 <input type="text" value={s.privacyUrl ?? ''} onChange={(e) => update('privacyUrl', e.target.value)} placeholder="/datenschutz"
                   className="w-full h-7 px-2 text-[11px] font-body text-text bg-field border border-border rounded-sm" />
               </div>
               <div>
-                <label className="block text-[10px] font-bold text-muted tracking-widest uppercase mb-1">Datenschutz-Label</label>
+                <label className="block text-[10px] font-bold text-muted tracking-widest uppercase mb-1">Datenschutz-Label <AdminBadge id="privacyLabel" /></label>
                 <input type="text" value={s.privacyLabel ?? ''} onChange={(e) => update('privacyLabel', e.target.value)} placeholder="Ich akzeptiere die"
                   className="w-full h-7 px-2 text-[11px] font-body text-text bg-field border border-border rounded-sm" />
               </div>
             </div>
             <div>
-              <label className="block text-[10px] font-bold text-muted tracking-widest uppercase mb-1">Datenschutz-Linktext</label>
+              <label className="block text-[10px] font-bold text-muted tracking-widest uppercase mb-1">Datenschutz-Linktext <AdminBadge id="privacyLinkText" /></label>
               <input type="text" value={s.privacyLinkText ?? ''} onChange={(e) => update('privacyLinkText', e.target.value)} placeholder="Datenschutzerklärung"
                 className="w-full h-7 px-2 text-[11px] font-body text-text bg-field border border-border rounded-sm" />
             </div>
@@ -228,7 +227,10 @@ export default function AdminMode({ ws, admin }: AdminModeProps) {
             {OPTIONAL_STEPS.find(s => s.id === admin.previewStepOverride)?.icon}{" "}
             {OPTIONAL_STEPS.find(s => s.id === admin.previewStepOverride)?.label || admin.previewStepOverride}
           </div>
+          {admin.previewStepOverride === 'schriftzug-motiv' && <StepSchriftzugMotiv />}
+          {admin.previewStepOverride === 'berg-motiv' && <StepBergMotiv />}
           {admin.previewStepOverride === 'holzart' && <StepHolzart />}
+          {admin.previewStepOverride === 'masse' && <StepMasse />}
           {admin.previewStepOverride === 'ausfuehrung' && <StepAusfuehrung />}
           {admin.previewStepOverride === 'extras' && <StepExtras />}
           {admin.previewStepOverride === 'darstellung' && <StepDarstellung />}
@@ -268,7 +270,7 @@ export default function AdminMode({ ws, admin }: AdminModeProps) {
     <AdminLayout activeSection={admin.activeAdminSection} onSectionChange={admin.setActiveAdminSection} summaries={admin.adminSummaries}>
       <div key={admin.activeAdminSection} className="admin-section-animate">
         <div className="admin-section-header">
-          <h2 className="admin-section-title">{section.title}</h2>
+          <h2 className="admin-section-title">{section.title} <AdminBadge id={admin.activeAdminSection} /></h2>
           <p className="admin-section-desc">{section.desc}</p>
         </div>
         <div className="admin-card">
@@ -282,7 +284,7 @@ export default function AdminMode({ ws, admin }: AdminModeProps) {
   return (
     <Suspense fallback={<div className="min-h-screen" />}>
       <AdminGate>
-        <div className="wz-shell min-h-screen flex flex-col bg-[var(--wz-bg,transparent)] text-text overflow-y-auto font-body text-base leading-relaxed tracking-[0.06em] antialiased">
+        <div className="wz-shell h-screen flex flex-col bg-[var(--wz-bg,transparent)] text-text overflow-hidden font-body text-base leading-relaxed tracking-[0.06em] antialiased">
           <AdminHeader saveStatus={admin.saveStatus} />
           <AdminWithPreview
             adminContent={adminPanel}
