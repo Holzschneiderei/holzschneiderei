@@ -214,6 +214,7 @@ export interface CategoryVisibility {
   holzarten: boolean;
   oberflaechen: boolean;
   extras: boolean;
+  haken?: boolean;
   hakenMaterialien: boolean;
   darstellungen: boolean;
   hutablage?: boolean;
@@ -251,6 +252,7 @@ export interface AppConfig {
   texts: Texts;
   showroom: Showroom;
   carousel: CarouselConfig;
+  formDefaults?: Partial<FormState>;
   productStepConfig: Record<string, ProductStepConfig>;
   /** @deprecated v3 compat — use productStepConfig instead */
   enabledSteps?: Record<string, boolean>;

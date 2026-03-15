@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { saveSettings, send } from "../bridge";
 import { buildDefaultProductStepConfig, FIXED_STEP_IDS, OPTIONAL_STEPS } from "../data/constants";
-import { DEFAULT_PRODUCTS } from "../data/products";
+import { DEFAULT_PRODUCTS, getTypForProduct } from "../data/products";
 import validateConfigShape from "../lib/validateConfig";
 import type {
   AppConfig, BergDisplay, CarouselConfig, CategoryVisibility, Constraints, DimConfig, FormState, OptionItem,
@@ -53,6 +53,8 @@ interface ConfigManagerParams {
   setShowroom: Setter<Showroom>;
   carousel: CarouselConfig;
   setCarousel: Setter<CarouselConfig>;
+  formDefaults: Partial<FormState>;
+  setFormDefaults: Setter<Partial<FormState>>;
 }
 
 interface ConfigManagerReturn {
@@ -79,12 +81,13 @@ export default function useConfigManager({
   texts, setTexts,
   showroom, setShowroom,
   carousel, setCarousel,
+  formDefaults, setFormDefaults,
 }: ConfigManagerParams): ConfigManagerReturn {
   const getConfig = useCallback((): AppConfig => ({
     version: 4, constr, dimConfig, enabledHolzarten, holzartenItems, enabledSchriftarten, schriftartenItems, enabledBerge, bergeItems, bergDisplay, pricing,
-    oberflaechenItems, extrasItems, hakenMatItems, darstellungItems, products, categoryVisibility, fusionEnabled, texts, showroom, carousel, productStepConfig,
+    oberflaechenItems, extrasItems, hakenMatItems, darstellungItems, products, categoryVisibility, fusionEnabled, texts, showroom, carousel, productStepConfig, formDefaults,
   }), [constr, dimConfig, enabledHolzarten, holzartenItems, enabledSchriftarten, schriftartenItems, enabledBerge, bergeItems, bergDisplay, pricing,
-    oberflaechenItems, extrasItems, hakenMatItems, darstellungItems, products, categoryVisibility, fusionEnabled, texts, showroom, carousel, productStepConfig]);
+    oberflaechenItems, extrasItems, hakenMatItems, darstellungItems, products, categoryVisibility, fusionEnabled, texts, showroom, carousel, productStepConfig, formDefaults]);
 
   const applyConfig = useCallback((data: unknown): ValidationResult => {
     const result = validateConfigShape(data);
@@ -110,9 +113,27 @@ export default function useConfigManager({
     if (d.texts) setTexts(prev => ({ ...prev, ...d.texts }));
     if (d.showroom) setShowroom(d.showroom);
     if (d.carousel) setCarousel(d.carousel);
+    if (d.formDefaults) setFormDefaults(d.formDefaults);
     // v4: per-product step config
     if (d.productStepConfig) {
-      setProductStepConfig(d.productStepConfig);
+      const prods = d.products ?? products;
+      // Migrate legacy "motiv" step ID → product-specific split IDs + deduplicate
+      const migrated: Record<string, ProductStepConfig> = {};
+      for (const [pid, cfg] of Object.entries(d.productStepConfig)) {
+        const prod = prods.find(p => p.id === pid);
+        const newId = prod && getTypForProduct(prod) === "bergmotiv" ? "berg-motiv" : "schriftzug-motiv";
+        let stepOrder = cfg.stepOrder.map(id => id === "motiv" ? newId : id);
+        // Deduplicate stepOrder while preserving order
+        stepOrder = [...new Set(stepOrder)];
+        const enabledSteps: Record<string, boolean> = {};
+        for (const [id, val] of Object.entries(cfg.enabledSteps)) {
+          enabledSteps[id === "motiv" ? newId : id] = val;
+        }
+        if (!("schriftzug-motiv" in enabledSteps)) enabledSteps["schriftzug-motiv"] = false;
+        if (!("berg-motiv" in enabledSteps)) enabledSteps["berg-motiv"] = false;
+        migrated[pid] = { ...cfg, stepOrder, enabledSteps };
+      }
+      setProductStepConfig(migrated);
     } else if (d.enabledSteps || d.stepOrder || d.stepDefaults) {
       // v3 migration: convert flat step fields to per-product config
       const prods = d.products ?? products;

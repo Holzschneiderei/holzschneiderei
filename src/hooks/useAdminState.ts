@@ -4,17 +4,18 @@ import { OPTIONAL_STEPS } from "../data/constants";
 import type { UseWizardStateReturn } from "./useWizardState";
 
 const PANEL_STEP_MAP: Record<string, string | null> = {
-  typVorgaben: 'motiv',
-  schriftarten: 'motiv',
-  berge: 'motiv',
+  schriftzugVorgaben: 'schriftzug-motiv',
+  schriftarten: 'schriftzug-motiv',
+  bergVorgaben: 'berg-motiv',
+  berge: 'berg-motiv',
   holzarten: 'holzart',
   masse: 'masse',
   dimensionPresets: 'masse',
   oberflaechen: 'ausfuehrung',
   extras: 'extras',
+  haken: 'ausfuehrung',
   hakenMaterialien: 'ausfuehrung',
   darstellungen: 'darstellung',
-  bergDisplay: null,
 };
 
 export interface UseAdminStateReturn {

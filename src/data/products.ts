@@ -9,7 +9,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
     enabled: true,
     comingSoon: false,
     teaser: "",
-    steps: ["motiv", "holzart", "masse", "ausfuehrung", "extras", "kontakt", "uebersicht"],
+    steps: ["schriftzug-motiv", "holzart", "masse", "ausfuehrung", "extras", "kontakt", "uebersicht"],
     optionLists: ["holzarten", "oberflaechen", "hakenMaterialien", "extrasOptions"],
     motif: "schriftzug",
     constraints: {
@@ -46,7 +46,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
     enabled: true,
     comingSoon: false,
     teaser: "",
-    steps: ["motiv", "holzart", "masse", "darstellung", "kontakt", "uebersicht"],
+    steps: ["schriftzug-motiv", "holzart", "masse", "darstellung", "kontakt", "uebersicht"],
     optionLists: ["holzarten", "oberflaechen", "darstellungen"],
     motif: null,
     constraints: {

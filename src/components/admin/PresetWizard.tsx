@@ -10,14 +10,16 @@ import { getTypForProduct } from '../../data/products';
 import { DEFAULT_SHOWROOM } from '../../data/showroom';
 import type { Constraints, FormState, Preset, Product } from '../../types/config';
 import StepAusfuehrung from '../steps/StepAusfuehrung';
+import StepBergMotiv from '../steps/StepBergMotiv';
 import StepDarstellung from '../steps/StepDarstellung';
 import StepExtras from '../steps/StepExtras';
 import StepHolzart from '../steps/StepHolzart';
 import StepMasse from '../steps/StepMasse';
-import StepMotiv from '../steps/StepMotiv';
+import StepSchriftzugMotiv from '../steps/StepSchriftzugMotiv';
 
 const STEP_COMPONENTS: Record<string, React.ComponentType> = {
-  motiv: StepMotiv,
+  'schriftzug-motiv': StepSchriftzugMotiv,
+  'berg-motiv': StepBergMotiv,
   holzart: StepHolzart,
   masse: StepMasse,
   ausfuehrung: StepAusfuehrung,
@@ -129,6 +131,7 @@ export default function PresetWizard({ preset, products, onSave, onCancel }: Pre
       holzarten: true,
       oberflaechen: true,
       extras: true,
+      haken: true,
       hakenMaterialien: true,
       darstellungen: true,
     },

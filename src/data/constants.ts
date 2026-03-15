@@ -13,7 +13,8 @@ export const berge = getAllItems(DEFAULT_BERGE);
 export const schriftarten = getAllItems(DEFAULT_SCHRIFTARTEN);
 
 export const OPTIONAL_STEPS: OptionalStep[] = [
-  { id: "motiv", label: "Motiv", desc: "Schriftzug oder Bergmotiv konfigurieren", icon: "\u270F\uFE0F", defaultOn: true, defaults: {}, defaultLabel: "" },
+  { id: "schriftzug-motiv", label: "Schriftzug", desc: "Text und Schriftart konfigurieren", icon: "\u270F\uFE0F", defaultOn: true, defaults: {}, defaultLabel: "" },
+  { id: "berg-motiv", label: "Bergmotiv", desc: "Bergsilhouette ausw\u00E4hlen", icon: "\u26F0\uFE0F", defaultOn: true, defaults: {}, defaultLabel: "" },
   { id: "holzart", label: "Holzart", desc: "Eiche, Esche, Nussbaum, Ahorn oder Arve", icon: "\u{1FAB5}", defaultOn: true, defaults: { holzart: "eiche" }, defaultLabel: "Eiche" },
   { id: "masse", label: "Abmessungen", desc: "Breite, H\u00F6he und Tiefe in cm", icon: "\u{1F4D0}", defaultOn: true, defaults: { breite: "80", hoehe: "180", tiefe: "35" }, defaultLabel: "80 \u00D7 180 \u00D7 35 cm" },
   { id: "ausfuehrung", label: "Ausf\u00FChrung", desc: "Oberfl\u00E4che, Haken & Hutablage", icon: "\u2728", defaultOn: true, defaults: { oberflaeche: "natur-geoelt", haken: "6", hakenmaterial: "holz", hutablage: "ja" }, defaultLabel: "Natur ge\u00F6lt, 6 Holzhaken" },
@@ -83,13 +84,15 @@ export function buildDefaultProductStepConfig(products: Product[]): Record<strin
   for (const p of products) {
     const enabledSteps: Record<string, boolean> = {};
     for (const s of OPTIONAL_STEPS) {
-      if (p.steps.includes(s.id)) {
-        enabledSteps[s.id] = s.defaultOn;
-      }
+      // Steps in the product's default blueprint use their defaultOn value;
+      // all other optional steps default to off but remain configurable
+      enabledSteps[s.id] = p.steps.includes(s.id) ? s.defaultOn : false;
     }
+    // stepOrder: product's blueprint steps first, then remaining optional steps
+    const remaining = OPTIONAL_STEPS.filter(s => !p.steps.includes(s.id)).map(s => s.id);
     result[p.id] = {
       enabledSteps,
-      stepOrder: [...p.steps],
+      stepOrder: [...p.steps, ...remaining],
       stepDefaults: {},
     };
   }

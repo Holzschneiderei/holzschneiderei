@@ -13,7 +13,7 @@ export default function AdminHeader({ saveStatus }: AdminHeaderProps) {
   };
 
   return (
-    <header className="admin-header sticky top-0 z-10 bg-brand border-b border-[rgba(255,255,255,0.08)]">
+    <header className="admin-header z-10 bg-brand border-b border-[rgba(255,255,255,0.08)] shrink-0">
       <div className="admin-header-inner max-w-[1600px] mx-auto px-4 h-[52px] flex justify-between items-center">
         <div className="flex items-center gap-3">
           <div className="w-7 h-7 rounded bg-[rgba(255,255,255,0.12)] flex items-center justify-center">

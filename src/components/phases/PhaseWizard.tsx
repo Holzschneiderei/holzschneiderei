@@ -5,12 +5,13 @@ import { computePrice } from "../../data/pricing";
 import { fmtChf } from "../../lib/format";
 import type { FormState, Pricing } from "../../types/config";
 import StepAusfuehrung from "../steps/StepAusfuehrung";
+import StepBergMotiv from "../steps/StepBergMotiv";
 import StepDarstellung from "../steps/StepDarstellung";
 import StepExtras from "../steps/StepExtras";
 import StepHolzart from "../steps/StepHolzart";
 import StepKontakt from "../steps/StepKontakt";
 import StepMasse from "../steps/StepMasse";
-import StepMotiv from "../steps/StepMotiv";
+import StepSchriftzugMotiv from "../steps/StepSchriftzugMotiv";
 import StepUebersicht from "../steps/StepUebersicht";
 import SideRail from "../ui/SideRail";
 
@@ -20,7 +21,8 @@ interface StepRendererProps {
 
 function StepRenderer({ currentStepId }: StepRendererProps) {
   switch (currentStepId) {
-    case "motiv": return <StepMotiv />;
+    case "schriftzug-motiv": return <StepSchriftzugMotiv />;
+    case "berg-motiv": return <StepBergMotiv />;
     case "holzart": return <StepHolzart />;
     case "masse": return <StepMasse />;
     case "ausfuehrung": return <StepAusfuehrung />;

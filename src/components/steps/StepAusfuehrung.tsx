@@ -12,6 +12,7 @@ export default function StepAusfuehrung() {
   const hookOpts = limits.hookOptions.map((n) => ({ value: String(n), label: String(n) }));
 
   const hideOberflaechen = categoryVisibility && !categoryVisibility.oberflaechen;
+  const hideHaken = categoryVisibility?.haken === false;
   const hideHakenMat = categoryVisibility && !categoryVisibility.hakenMaterialien;
 
   // Auto-select first option when category is hidden
@@ -27,6 +28,14 @@ export default function StepAusfuehrung() {
     }
   }, [hideHakenMat, hakenMaterialien, form.hakenmaterial, set]);
 
+  // Auto-select defaults when entire haken section is hidden
+  useEffect(() => {
+    if (hideHaken) {
+      if (hookOpts.length > 0 && !form.haken) set("haken", hookOpts[0]!.value);
+      if (hakenMaterialien.length > 0 && !form.hakenmaterial) set("hakenmaterial", hakenMaterialien[0]!.value);
+    }
+  }, [hideHaken, hookOpts, hakenMaterialien, form.haken, form.hakenmaterial, set]);
+
   /* Clamp haken to maxHooks when limits change (e.g. after width adjustment) */
   useEffect(() => {
     const currentHaken = parseInt(form.haken, 10) || 0;
@@ -41,17 +50,19 @@ export default function StepAusfuehrung() {
         {!hideOberflaechen && (
           <SelectField label="Oberfläche" value={form.oberflaeche} onChange={(v: string) => set("oberflaeche", v)} options={oberflaechen} />
         )}
-        <div>
-          <div className={hideHakenMat ? "" : "grid grid-cols-2 gap-3"}>
-            <SelectField label={`Haken (max. ${limits.maxHooks})`} value={form.haken} onChange={(v: string) => set("haken", v)} options={hookOpts} />
-            {!hideHakenMat && (
-              <SelectField label="Material" value={form.hakenmaterial} onChange={(v: string) => set("hakenmaterial", v)} options={hakenMaterialien} />
-            )}
+        {!hideHaken && (
+          <div>
+            <div className={hideHakenMat ? "" : "grid grid-cols-2 gap-3"}>
+              <SelectField label={`Haken (max. ${limits.maxHooks})`} value={form.haken} onChange={(v: string) => set("haken", v)} options={hookOpts} />
+              {!hideHakenMat && (
+                <SelectField label="Material" value={form.hakenmaterial} onChange={(v: string) => set("hakenmaterial", v)} options={hakenMaterialien} />
+              )}
+            </div>
+            <div className="text-[13px] text-muted italic leading-[1.4] mt-1.5">
+              Mindestabstand {constr.HOOK_SPACING} cm · {limits.clampedW} cm Breite → max. {limits.maxHooks} Haken
+            </div>
           </div>
-          <div className="text-[13px] text-muted italic leading-[1.4] mt-1.5">
-            Mindestabstand {constr.HOOK_SPACING} cm · {limits.clampedW} cm Breite → max. {limits.maxHooks} Haken
-          </div>
-        </div>
+        )}
         {categoryVisibility?.hutablage !== false && (
           <div>
             <label className="block text-sm font-semibold mb-1.5 text-text">Hutablage</label>

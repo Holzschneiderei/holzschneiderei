@@ -45,6 +45,8 @@ export interface UseWizardStateReturn {
   setShowroom: React.Dispatch<React.SetStateAction<Showroom>>;
   carousel: CarouselConfig;
   setCarousel: React.Dispatch<React.SetStateAction<CarouselConfig>>;
+  formDefaults: Partial<FormState>;
+  setFormDefaults: React.Dispatch<React.SetStateAction<Partial<FormState>>>;
   stepDefaults: Record<string, Partial<FormState>>;
   setStepDefaults: React.Dispatch<React.SetStateAction<Record<string, Partial<FormState>>>>;
   bergDisplay: BergDisplay;
@@ -105,7 +107,36 @@ export default function useWizardState(cachedConfig: Partial<AppConfig> | null):
   const isAdmin = mode !== "workflow";
   const [pricing, setPricing] = useState<Pricing>(() => cachedConfig?.pricing ?? { ...DEFAULT_PRICING });
   const [productStepConfig, setProductStepConfig] = useState<Record<string, ProductStepConfig>>(() => {
-    if (cachedConfig?.productStepConfig) return cachedConfig.productStepConfig;
+    // v4 migration helper: rewrite legacy "motiv" step ID to product-specific step
+    const migrateMotivStep = (config: Record<string, ProductStepConfig>, prods: Product[]): Record<string, ProductStepConfig> => {
+      const result: Record<string, ProductStepConfig> = {};
+      for (const [pid, cfg] of Object.entries(config)) {
+        const prod = prods.find(p => p.id === pid);
+        const newId = prod && getTypForProduct(prod) === "bergmotiv" ? "berg-motiv" : "schriftzug-motiv";
+        let stepOrder = cfg.stepOrder.map(id => id === "motiv" ? newId : id);
+        // Deduplicate stepOrder while preserving order
+        stepOrder = [...new Set(stepOrder)];
+        const enabledSteps: Record<string, boolean> = {};
+        for (const [id, val] of Object.entries(cfg.enabledSteps)) {
+          enabledSteps[id === "motiv" ? newId : id] = val;
+        }
+        // Ensure both new step IDs exist in enabledSteps
+        if (!(("schriftzug-motiv") in enabledSteps)) enabledSteps["schriftzug-motiv"] = false;
+        if (!(("berg-motiv") in enabledSteps)) enabledSteps["berg-motiv"] = false;
+        result[pid] = { ...cfg, stepOrder, enabledSteps };
+      }
+      return result;
+    };
+
+    if (cachedConfig?.productStepConfig) {
+      const prods = cachedConfig?.products ?? DEFAULT_PRODUCTS.map(p => ({ ...p }));
+      const cfg = cachedConfig.productStepConfig;
+      // Check if migration is needed (any product still has "motiv" in stepOrder or enabledSteps)
+      const needsMigration = Object.values(cfg).some(c => c.stepOrder.includes("motiv") || "motiv" in c.enabledSteps);
+      // Also check for duplicate stepOrder entries
+      const hasDuplicates = Object.values(cfg).some(c => new Set(c.stepOrder).size !== c.stepOrder.length);
+      return (needsMigration || hasDuplicates) ? migrateMotivStep(cfg, prods) : cfg;
+    }
     const prods = cachedConfig?.products ?? DEFAULT_PRODUCTS.map(p => ({ ...p }));
     // v3 migration: distribute flat step config into per-product config
     if (cachedConfig?.enabledSteps || cachedConfig?.stepOrder) {
@@ -114,11 +145,18 @@ export default function useWizardState(cachedConfig: Partial<AppConfig> | null):
       const flatDefaults = cachedConfig.stepDefaults ?? {};
       const result: Record<string, ProductStepConfig> = {};
       for (const p of prods) {
-        const ids = new Set(p.steps);
+        // Include all optional steps for each product (not just the blueprint steps)
+        const allEnabled: Record<string, boolean> = {};
+        for (const s of OPTIONAL_STEPS) {
+          allEnabled[s.id] = flatEnabled[s.id] ?? false;
+        }
+        const remaining = OPTIONAL_STEPS
+          .filter(s => !flatOrder.includes(s.id))
+          .map(s => s.id);
         result[p.id] = {
-          enabledSteps: Object.fromEntries(Object.entries(flatEnabled).filter(([id]) => ids.has(id))),
-          stepOrder: flatOrder.filter(id => ids.has(id)),
-          stepDefaults: Object.fromEntries(Object.entries(flatDefaults).filter(([id]) => ids.has(id))),
+          enabledSteps: allEnabled,
+          stepOrder: [...flatOrder, ...remaining],
+          stepDefaults: { ...flatDefaults },
         };
       }
       return result;
@@ -128,11 +166,12 @@ export default function useWizardState(cachedConfig: Partial<AppConfig> | null):
   const [constr, setConstr] = useState<Constraints>(() => cachedConfig?.constr ?? { ...DEFAULT_CONSTR });
   const [dimConfig, setDimConfig] = useState<DimConfig>(() => cachedConfig?.dimConfig ?? makeDefaultDimConfig(DEFAULT_CONSTR));
   const [wizardIndex, setWizardIndex] = useState(0);
-  const [form, setForm] = useState<FormState>({ ...DEFAULT_FORM });
+  const [formDefaults, setFormDefaults] = useState<Partial<FormState>>(() => cachedConfig?.formDefaults ?? {});
+  const [form, setForm] = useState<FormState>(() => ({ ...DEFAULT_FORM, ...cachedConfig?.formDefaults }));
   const [errors, setErrors] = useState<Partial<Record<keyof FormState, string | boolean>>>({});
 
   const [categoryVisibility, setCategoryVisibility] = useState<CategoryVisibility>(() =>
-    cachedConfig?.categoryVisibility ?? { holzarten: true, oberflaechen: true, extras: true, hakenMaterialien: true, darstellungen: true }
+    cachedConfig?.categoryVisibility ?? { holzarten: true, oberflaechen: true, extras: true, haken: true, hakenMaterialien: true, darstellungen: true }
   );
   const toggleCategory = (key: keyof CategoryVisibility) => setCategoryVisibility((p) => ({ ...p, [key]: !p[key] }));
 
@@ -215,6 +254,7 @@ export default function useWizardState(cachedConfig: Partial<AppConfig> | null):
     texts, setTexts,
     showroom, setShowroom,
     carousel, setCarousel,
+    formDefaults, setFormDefaults,
   });
 
   const [shake, setShake] = useState(false);
@@ -315,14 +355,12 @@ export default function useWizardState(cachedConfig: Partial<AppConfig> | null):
 
   const validate = (): boolean => {
     const e: Partial<Record<keyof FormState, string | boolean>> = {};
-    if (currentStepId === "motiv") {
-      if (form.typ === "schriftzug") {
-        if (!form.schriftzug.trim()) e.schriftzug = true;
-        if (limits.textTooLong) e.schriftzug = true;
-        if (!form.schriftart) e.schriftart = true;
-      }
-      if (form.typ === "bergmotiv" && !form.berg) e.berg = true;
+    if (currentStepId === "schriftzug-motiv") {
+      if (!form.schriftzug.trim()) e.schriftzug = true;
+      if (limits.textTooLong) e.schriftzug = true;
+      if (!form.schriftart) e.schriftart = true;
     }
+    if (currentStepId === "berg-motiv" && !form.berg) e.berg = true;
     if (currentStepId === "holzart" && !form.holzart) e.holzart = true;
     if (currentStepId === "masse") {
       DIM_FIELDS.forEach((d) => {
@@ -474,6 +512,7 @@ export default function useWizardState(cachedConfig: Partial<AppConfig> | null):
     texts, setTexts,
     showroom, setShowroom,
     carousel, setCarousel,
+    formDefaults, setFormDefaults,
     stepDefaults, setStepDefaults,
     bergDisplay, setBergDisp,
     limits, activeSteps, totalSteps, wizardIndex, setWizardIndex, currentStepId,

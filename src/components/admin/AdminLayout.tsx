@@ -162,7 +162,7 @@ function MobileTabBar({ activeId, onSelect }: MobileTabBarProps) {
   const activeGroup = NAV_GROUPS.find((g) => g.sections.some((s) => s.id === activeId));
 
   return (
-    <div className="admin-mobile-tabs sticky top-[52px] z-[9] bg-[var(--wz-bg,#f3f1ea)] border-b border-border">
+    <div className="admin-mobile-tabs z-[9] bg-[var(--wz-bg,#f3f1ea)] border-b border-border shrink-0">
       {/* Group pills row */}
       <div className="flex gap-1 px-3 pt-2 pb-1 scrollbar-none overflow-x-auto">
         {NAV_GROUPS.map((g) => {

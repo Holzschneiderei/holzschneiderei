@@ -5,10 +5,11 @@ import AdminBadge from '../ui/AdminBadge';
 
 /* ── Step-to-panel mapping ── */
 const STEP_PANELS: Record<string, string[]> = {
-  motiv: ['typVorgaben', 'schriftarten', 'berge', 'bergDisplay'],
+  'schriftzug-motiv': ['schriftzugVorgaben', 'schriftarten'],
+  'berg-motiv': ['bergVorgaben', 'berge'],
   holzart: ['holzarten'],
   masse: ['dimensionPresets'],
-  ausfuehrung: ['oberflaechen', 'hakenMaterialien', 'hutablage'],
+  ausfuehrung: ['oberflaechen', 'haken', 'hakenMaterialien', 'hutablage'],
   extras: ['extras'],
   darstellung: ['darstellungen'],
 };
@@ -172,12 +173,10 @@ export default function AdminStepOptions({
   const [dropPosition, setDropPosition] = useState<'before' | 'after'>('before');
 
   // Current product's config
-  const selectedProduct = useMemo(() => products.find(p => p.id === selectedProductId), [products, selectedProductId]);
   const cfg = productStepConfig[selectedProductId];
   const enabledSteps = cfg?.enabledSteps ?? {};
   const stepOrder = cfg?.stepOrder ?? [];
   const stepDefaults = cfg?.stepDefaults ?? {};
-  const blueprintSteps = useMemo(() => new Set(selectedProduct?.steps ?? []), [selectedProduct]);
 
   // Helper to update the selected product's config
   const updateCfg = useCallback((updater: (prev: ProductStepConfig) => ProductStepConfig) => {
@@ -188,14 +187,22 @@ export default function AdminStepOptions({
     });
   }, [selectedProductId, setProductStepConfig]);
 
-  // Build all steps: ordered from this product's stepOrder, then any remaining optional + fixed
-  const allSteps = useMemo(() => {
-    const orderedOptional = stepOrder.filter(id => OPTIONAL_STEPS.some(s => s.id === id));
-    const unorderedOptional = OPTIONAL_STEPS
-      .filter(s => !orderedOptional.includes(s.id))
-      .map(s => s.id);
-    return [...orderedOptional, ...unorderedOptional, ...FIXED_STEP_IDS];
+  // Steps in the flow (ordered optional + fixed at end), deduplicated
+  const flowSteps = useMemo(() => {
+    const seen = new Set<string>();
+    const orderedOptional = stepOrder.filter(id => {
+      if (seen.has(id) || !OPTIONAL_STEPS.some(s => s.id === id)) return false;
+      seen.add(id);
+      return true;
+    });
+    return [...orderedOptional, ...FIXED_STEP_IDS];
   }, [stepOrder]);
+
+  // Steps parked outside the flow (still configurable in admin)
+  const parkedSteps = useMemo(() =>
+    OPTIONAL_STEPS.filter(s => !stepOrder.includes(s.id)),
+    [stepOrder]
+  );
 
   const getStepMeta = (id: string) => {
     const opt = OPTIONAL_STEPS.find((s) => s.id === id);
@@ -246,7 +253,7 @@ export default function AdminStepOptions({
   /* ── Drag & drop ── */
 
   const handleDragStart = useCallback((e: React.DragEvent, stepId: string) => {
-    if (FIXED_STEP_IDS.includes(stepId) || !blueprintSteps.has(stepId)) { e.preventDefault(); return; }
+    if (FIXED_STEP_IDS.includes(stepId)) { e.preventDefault(); return; }
     setDraggedId(stepId);
     e.dataTransfer.effectAllowed = 'move';
     e.dataTransfer.setData('text/plain', stepId);
@@ -255,7 +262,7 @@ export default function AdminStepOptions({
         (e.currentTarget as HTMLElement).style.opacity = '0.4';
       });
     }
-  }, [blueprintSteps]);
+  }, []);
 
   const handleDragEnd = useCallback((e: React.DragEvent) => {
     if (e.currentTarget instanceof HTMLElement) {
@@ -288,17 +295,62 @@ export default function AdminStepOptions({
     if (!sourceId || sourceId === targetId || FIXED_STEP_IDS.includes(targetId)) return;
 
     updateCfg(prev => {
+      const wasParked = !prev.stepOrder.includes(sourceId);
       const next = prev.stepOrder.filter(id => id !== sourceId);
       const targetIdx = next.indexOf(targetId);
       if (targetIdx === -1) return prev;
       const insertIdx = dropPosition === 'after' ? targetIdx + 1 : targetIdx;
       next.splice(insertIdx, 0, sourceId);
-      return { ...prev, stepOrder: next };
+      return {
+        ...prev,
+        stepOrder: next,
+        enabledSteps: wasParked
+          ? { ...prev.enabledSteps, [sourceId]: true }
+          : prev.enabledSteps,
+      };
     });
 
     setDraggedId(null);
     setDropTargetId(null);
   }, [updateCfg, dropPosition]);
+
+  /* ── Parking zone handlers ── */
+
+  const [parkingHover, setParkingHover] = useState(false);
+
+  const handleParkDragOver = useCallback((e: React.DragEvent) => {
+    if (!draggedId || FIXED_STEP_IDS.includes(draggedId)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    setParkingHover(true);
+  }, [draggedId]);
+
+  const handleParkDragLeave = useCallback(() => {
+    setParkingHover(false);
+  }, []);
+
+  const handleParkDrop = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    const sourceId = e.dataTransfer.getData('text/plain');
+    if (!sourceId || FIXED_STEP_IDS.includes(sourceId)) return;
+    updateCfg(prev => ({
+      ...prev,
+      stepOrder: prev.stepOrder.filter(id => id !== sourceId),
+      enabledSteps: { ...prev.enabledSteps, [sourceId]: false },
+    }));
+    setDraggedId(null);
+    setDropTargetId(null);
+    setParkingHover(false);
+  }, [updateCfg]);
+
+  const handleUnpark = useCallback((e: React.MouseEvent, stepId: string) => {
+    e.stopPropagation();
+    updateCfg(prev => ({
+      ...prev,
+      stepOrder: prev.stepOrder.includes(stepId) ? prev.stepOrder : [...prev.stepOrder, stepId],
+      enabledSteps: { ...prev.enabledSteps, [stepId]: true },
+    }));
+  }, [updateCfg]);
 
   // Reset expanded step when switching products
   useEffect(() => {
@@ -307,7 +359,7 @@ export default function AdminStepOptions({
   }, [selectedProductId, onPanelChange]);
 
   // Step count summary
-  const activeCount = allSteps.filter(id => (enabledSteps[id] || FIXED_STEP_IDS.includes(id)) && (blueprintSteps.has(id) || FIXED_STEP_IDS.includes(id))).length;
+  const activeCount = flowSteps.filter(id => enabledSteps[id] || FIXED_STEP_IDS.includes(id)).length;
 
   return (
     <div>
@@ -344,41 +396,35 @@ export default function AdminStepOptions({
 
       {/* Flowchart step list */}
       <div className="flex flex-col items-stretch">
-        {allSteps.map((stepId, idx) => {
+        {flowSteps.map((stepId, idx) => {
           const meta = getStepMeta(stepId);
           const isFixed = FIXED_STEP_IDS.includes(stepId);
           const isOptional = OPTIONAL_STEPS.some((s) => s.id === stepId);
-          const inBlueprint = blueprintSteps.has(stepId) || isFixed;
-          const isEnabled = inBlueprint && (isFixed || enabledSteps[stepId]);
+          const isEnabled = isFixed || enabledSteps[stepId];
           const isExpanded = expandedStep === stepId;
           const panels = getPanelsForStep(stepId);
           const hasPanels = panels.length > 0;
           const isInteractive = stepId in STEP_PANELS;
           const isDragging = draggedId === stepId;
           const isDropTarget = dropTargetId === stepId;
-          const canDrag = isOptional && inBlueprint;
+          const canDrag = isOptional;
 
           // Show arrow between steps (not before first)
           const showArrow = idx > 0;
-          const prevStepId = idx > 0 ? allSteps[idx - 1] : null;
-          const prevInBlueprint = prevStepId ? (blueprintSteps.has(prevStepId) || FIXED_STEP_IDS.includes(prevStepId)) : true;
-          const arrowDimmed = !inBlueprint || !prevInBlueprint;
 
           return (
             <div key={stepId}>
               {/* Flowchart arrow connector */}
-              {showArrow && <FlowArrow dimmed={arrowDimmed} />}
+              {showArrow && <FlowArrow dimmed={!isEnabled} />}
 
               {/* Step node */}
               <div
                 className={`rounded-lg border transition-all duration-200 ${
-                  !inBlueprint
-                    ? 'border-dashed border-border opacity-35'
-                    : isExpanded
-                      ? 'border-brand shadow-[0_2px_12px_rgba(31,59,49,0.1)]'
-                      : isEnabled
-                        ? 'border-border'
-                        : 'border-border border-dashed opacity-60'
+                  isExpanded
+                    ? 'border-brand shadow-[0_2px_12px_rgba(31,59,49,0.1)]'
+                    : isEnabled
+                      ? 'border-border'
+                      : 'border-border border-dashed opacity-60'
                 } ${isDragging ? 'opacity-40' : ''} ${
                   isDropTarget ? 'ring-2 ring-brand ring-offset-1' : ''
                 }`}
@@ -398,11 +444,11 @@ export default function AdminStepOptions({
                 <div
                   role="button"
                   tabIndex={0}
-                  onClick={() => isInteractive && isEnabled && inBlueprint ? handleExpand(stepId) : undefined}
-                  onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && isInteractive && isEnabled && inBlueprint) { e.preventDefault(); handleExpand(stepId); } }}
+                  onClick={() => isInteractive && isEnabled ? handleExpand(stepId) : undefined}
+                  onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && isInteractive && isEnabled) { e.preventDefault(); handleExpand(stepId); } }}
                   className={`flex items-center gap-2 px-3 py-2.5 select-none transition-colors duration-150 rounded-lg ${
-                    isInteractive && isEnabled && inBlueprint ? 'cursor-pointer hover:bg-[rgba(31,59,49,0.03)]' : ''
-                  } ${!isEnabled || !inBlueprint ? 'cursor-default' : ''}`}
+                    isInteractive && isEnabled ? 'cursor-pointer hover:bg-[rgba(31,59,49,0.03)]' : ''
+                  } ${!isEnabled ? 'cursor-default' : ''}`}
                 >
                   {/* Drag handle */}
                   <div className={`shrink-0 w-5 flex items-center justify-center ${
@@ -418,9 +464,8 @@ export default function AdminStepOptions({
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5">
                       <span className={`text-[12px] font-bold tracking-[0.02em] transition-colors duration-200 ${
-                        !inBlueprint ? 'text-muted line-through'
-                          : isExpanded ? 'text-brand'
-                            : isEnabled ? 'text-text' : 'text-muted'
+                        isExpanded ? 'text-brand'
+                          : isEnabled ? 'text-text' : 'text-muted'
                       }`}>
                         {meta.label}
                       </span>
@@ -430,13 +475,8 @@ export default function AdminStepOptions({
                           fest
                         </span>
                       )}
-                      {!inBlueprint && (
-                        <span className="text-[9px] font-bold tracking-[0.08em] uppercase text-muted/50 bg-[rgba(31,59,49,0.04)] px-1.5 py-0.5 rounded-sm">
-                          n/a
-                        </span>
-                      )}
                     </div>
-                    {!isExpanded && meta.desc && inBlueprint && (
+                    {!isExpanded && meta.desc && (
                       <div className="text-[10px] text-muted leading-tight mt-0.5 truncate">
                         {!isEnabled && meta.defaultLabel
                           ? <span className="italic">Standard: {meta.defaultLabel}</span>
@@ -445,8 +485,8 @@ export default function AdminStepOptions({
                     )}
                   </div>
 
-                  {/* Eye toggle for optional steps in blueprint */}
-                  {isOptional && inBlueprint && (
+                  {/* Eye toggle for optional steps */}
+                  {isOptional && (
                     <button
                       onClick={(e) => handleToggleStep(e, stepId)}
                       title={isEnabled ? 'Schritt aktiv' : 'Schritt deaktiviert'}
@@ -461,7 +501,7 @@ export default function AdminStepOptions({
                   )}
 
                   {/* Expand chevron */}
-                  {isInteractive && isEnabled && inBlueprint && (
+                  {isInteractive && isEnabled && (
                     <svg
                       className={`w-3.5 h-3.5 text-muted shrink-0 transition-transform duration-200 ${
                         isExpanded ? 'rotate-180' : ''
@@ -478,7 +518,7 @@ export default function AdminStepOptions({
                 </div>
 
                 {/* Default value selectors when step is disabled */}
-                {!isEnabled && isOptional && inBlueprint && stepDefaultOptions?.[stepId] && (
+                {!isEnabled && isOptional && stepDefaultOptions?.[stepId] && (
                   <div className="px-4 pb-3 -mt-1">
                     <div className="flex flex-wrap gap-2">
                       {stepDefaultOptions[stepId]!.map((opt) => (
@@ -501,7 +541,7 @@ export default function AdminStepOptions({
                 )}
 
                 {/* Expanded panel content */}
-                {(hasPanels || (texts && setTexts)) && isEnabled && inBlueprint && (
+                {(hasPanels || (texts && setTexts)) && isEnabled && (
                   <PanelContent open={isExpanded}>
                     {/* Step title/subtitle overrides */}
                     {texts && setTexts && (() => {
@@ -581,6 +621,132 @@ export default function AdminStepOptions({
             </div>
           );
         })}
+      </div>
+
+      {/* Parking zone — steps removed from the flow */}
+      <div className="mt-6">
+        <div className="text-[10px] font-bold text-muted tracking-[0.1em] uppercase mb-2">
+          Parkplatz
+        </div>
+        <div
+          className={`min-h-[48px] border-2 border-dashed rounded-lg transition-all duration-200 ${
+            parkingHover
+              ? 'border-brand bg-[rgba(31,59,49,0.04)]'
+              : parkedSteps.length > 0 ? 'border-border' : 'border-border/50'
+          }`}
+          onDragOver={handleParkDragOver}
+          onDragLeave={handleParkDragLeave}
+          onDrop={handleParkDrop}
+        >
+          {parkedSteps.length === 0 ? (
+            <div className="text-center text-[11px] text-muted py-3 opacity-50">
+              Schritte hierher ziehen um sie aus dem Ablauf zu entfernen
+            </div>
+          ) : (
+            <div className="p-2 flex flex-col gap-2">
+              {parkedSteps.map(step => {
+                const meta = getStepMeta(step.id);
+                const isExpanded = expandedStep === step.id;
+                const panels = getPanelsForStep(step.id);
+                const hasPanels = panels.length > 0;
+                const isInteractive = step.id in STEP_PANELS;
+                const isDragging = draggedId === step.id;
+
+                return (
+                  <div
+                    key={step.id}
+                    className={`rounded-lg border border-dashed transition-all duration-200 ${
+                      isExpanded ? 'border-brand border-solid shadow-[0_2px_12px_rgba(31,59,49,0.1)]' : 'border-border'
+                    } ${isDragging ? 'opacity-40' : ''}`}
+                    draggable
+                    onDragStart={(e) => handleDragStart(e, step.id)}
+                    onDragEnd={handleDragEnd}
+                  >
+                    {/* Parked step header */}
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => isInteractive ? handleExpand(step.id) : undefined}
+                      onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && isInteractive) { e.preventDefault(); handleExpand(step.id); } }}
+                      className={`flex items-center gap-2 px-3 py-2 select-none rounded-lg ${
+                        isInteractive ? 'cursor-pointer hover:bg-[rgba(31,59,49,0.03)]' : ''
+                      }`}
+                    >
+                      <div className="shrink-0 w-5 flex items-center justify-center cursor-grab active:cursor-grabbing text-border hover:text-muted">
+                        {DRAG_HANDLE}
+                      </div>
+                      <span className="text-[18px] leading-none shrink-0">{meta.icon}</span>
+                      <div className="flex-1 min-w-0">
+                        <span className={`text-[12px] font-bold tracking-[0.02em] ${isExpanded ? 'text-brand' : 'text-muted'}`}>
+                          {meta.label}
+                        </span>
+                        <AdminBadge id={step.id} />
+                      </div>
+                      <button
+                        onClick={(e) => handleUnpark(e, step.id)}
+                        title="In den Ablauf einfügen"
+                        className="shrink-0 w-7 h-7 flex items-center justify-center rounded-md cursor-pointer bg-transparent border-none p-0 transition-all duration-200 text-muted hover:text-brand hover:bg-brand-light"
+                      >
+                        <svg className="w-3.5 h-3.5" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                          <line x1="7" y1="2" x2="7" y2="12" />
+                          <line x1="2" y1="7" x2="12" y2="7" />
+                        </svg>
+                      </button>
+                      {isInteractive && (
+                        <svg
+                          className={`w-3.5 h-3.5 text-muted shrink-0 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}
+                          viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"
+                        >
+                          <path d="M3 4.5l3 3 3-3" />
+                        </svg>
+                      )}
+                    </div>
+
+                    {/* Expanded panel content for parked step */}
+                    {hasPanels && (
+                      <PanelContent open={isExpanded}>
+                        {panels.map((panel) => (
+                          <div key={panel.id} className="px-4 py-3">
+                            {panels.length > 1 && (
+                              <div className="flex items-center gap-2 mb-2.5">
+                                <div className="w-5 h-5 rounded flex items-center justify-center text-[9px] font-bold shrink-0 bg-[rgba(31,59,49,0.06)] text-muted">
+                                  {panel.icon}
+                                </div>
+                                <span className="text-[10px] font-bold tracking-[0.06em] uppercase text-muted flex-1">
+                                  {panel.label} <AdminBadge id={panel.id} />
+                                </span>
+                                {panel.categoryKey && (
+                                  <CategoryToggle
+                                    categoryKey={panel.categoryKey}
+                                    categoryVisibility={categoryVisibility}
+                                    onToggleCategory={onToggleCategory}
+                                  />
+                                )}
+                              </div>
+                            )}
+                            {panels.length === 1 && panel.categoryKey && (
+                              <div className="flex items-center justify-end mb-2">
+                                <div className="flex items-center gap-1.5 text-[10px] text-muted">
+                                  <span>Sichtbar</span>
+                                  <CategoryToggle
+                                    categoryKey={panel.categoryKey}
+                                    categoryVisibility={categoryVisibility}
+                                    onToggleCategory={onToggleCategory}
+                                  />
+                                </div>
+                              </div>
+                            )}
+                            {panel.content}
+                          </div>
+                        ))}
+                      </PanelContent>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
