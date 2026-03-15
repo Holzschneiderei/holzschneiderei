@@ -25,11 +25,30 @@ Der Konfigurator ist als Iframe in die Wix-Seite eingebettet.
 **Validierung**:
 
 - Produkt muss ausgewählt sein
-- Bei Schriftzug: Text und Schriftart müssen ausgefüllt sein
 
 ---
 
-### 2. Holzart wählen (StepHolzart)
+### 2a. Schriftzug konfigurieren (StepSchriftzugMotiv)
+
+> Nur bei Schriftzug-Produkten (Garderobe, Schriftzug)
+
+**Anzeige**: Texteingabe + Schriftart-Auswahl + Live-SVG-Vorschau
+
+**Validierung**: Text und Schriftart müssen ausgefüllt sein
+
+---
+
+### 2b. Bergmotiv wählen (StepBergMotiv)
+
+> Nur bei Bergmotiv-Produkten
+
+**Anzeige**: Berg-Auswahl-Raster mit SVG-Vorschau
+
+**Validierung**: Berg muss ausgewählt sein
+
+---
+
+### 3. Holzart wählen (StepHolzart)
 
 **Anzeige**: Raster mit 5 Holzarten (Eiche, Esche, Nussbaum, Ahorn, Arve/Zirbe)
 

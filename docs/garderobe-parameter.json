@@ -1,0 +1,728 @@
+{
+  "version": 4,
+  "constr": {
+    "MIN_W": 30,
+    "MAX_W": 100,
+    "MIN_H": 80,
+    "MAX_H": 250,
+    "MIN_D": 20,
+    "MAX_D": 60,
+    "HOOK_SPACING": 10,
+    "EDGE_MARGIN": 5,
+    "LETTER_W": 5,
+    "LETTER_MARGIN": 4
+  },
+  "dimConfig": {
+    "breite": {
+      "enabled": true,
+      "mode": "combo",
+      "presets": [
+        50,
+        60,
+        70,
+        80,
+        90,
+        100
+      ]
+    },
+    "hoehe": {
+      "enabled": true,
+      "mode": "combo",
+      "presets": [
+        80,
+        100
+      ]
+    },
+    "tiefe": {
+      "enabled": false,
+      "mode": "combo",
+      "presets": [
+        20,
+        25,
+        30,
+        35,
+        40,
+        50,
+        60
+      ]
+    }
+  },
+  "enabledHolzarten": {
+    "eiche": true,
+    "buche": true,
+    "esche": false,
+    "nussbaum": false,
+    "ahorn": false,
+    "arve": false
+  },
+  "holzartenItems": [
+    {
+      "value": "eiche",
+      "label": "Eiche",
+      "enabled": true,
+      "sortOrder": 0,
+      "meta": {
+        "desc": "Robust & zeitlos",
+        "emoji": "🪵"
+      }
+    },
+    {
+      "value": "buche",
+      "label": "Buche",
+      "enabled": true,
+      "sortOrder": 1,
+      "meta": {
+        "desc": "Hart & vielseitig",
+        "emoji": "🌳"
+      }
+    },
+    {
+      "value": "esche",
+      "label": "Esche",
+      "enabled": false,
+      "sortOrder": 2,
+      "meta": {
+        "desc": "Hell & elegant",
+        "emoji": "🌿"
+      }
+    },
+    {
+      "value": "nussbaum",
+      "label": "Nussbaum",
+      "enabled": false,
+      "sortOrder": 3,
+      "meta": {
+        "desc": "Warm & edel",
+        "emoji": "🌰"
+      }
+    },
+    {
+      "value": "ahorn",
+      "label": "Ahorn",
+      "enabled": false,
+      "sortOrder": 4,
+      "meta": {
+        "desc": "Fein & hell",
+        "emoji": "🍁"
+      }
+    },
+    {
+      "value": "arve",
+      "label": "Arve / Zirbe",
+      "enabled": false,
+      "sortOrder": 5,
+      "meta": {
+        "desc": "Duftend & alpin",
+        "emoji": "🌲"
+      }
+    }
+  ],
+  "enabledSchriftarten": {
+    "sans": true,
+    "serif": true,
+    "slab": true,
+    "condensed": true,
+    "rounded": true,
+    "script": true
+  },
+  "schriftartenItems": [
+    {
+      "value": "sans",
+      "label": "Modern",
+      "enabled": true,
+      "sortOrder": 0,
+      "meta": {
+        "desc": "Klar & zeitlos",
+        "family": "system-ui, -apple-system, \"Segoe UI\", Roboto, Arial, sans-serif",
+        "weight": 800,
+        "sample": "Ag"
+      }
+    },
+    {
+      "value": "serif",
+      "label": "Klassisch",
+      "enabled": true,
+      "sortOrder": 1,
+      "meta": {
+        "desc": "Elegant & traditionell",
+        "family": "Georgia, \"Times New Roman\", Times, serif",
+        "weight": 700,
+        "sample": "Ag"
+      }
+    },
+    {
+      "value": "slab",
+      "label": "Slab",
+      "enabled": true,
+      "sortOrder": 2,
+      "meta": {
+        "desc": "Kräftig & industrial",
+        "family": "\"Courier New\", Courier, monospace",
+        "weight": 700,
+        "sample": "Ag"
+      }
+    },
+    {
+      "value": "condensed",
+      "label": "Schmal",
+      "enabled": true,
+      "sortOrder": 3,
+      "meta": {
+        "desc": "Kompakt & markant",
+        "family": "Impact, \"Arial Narrow\", sans-serif",
+        "weight": 400,
+        "sample": "Ag"
+      }
+    },
+    {
+      "value": "rounded",
+      "label": "Rund",
+      "enabled": true,
+      "sortOrder": 4,
+      "meta": {
+        "desc": "Weich & freundlich",
+        "family": "Verdana, \"Trebuchet MS\", sans-serif",
+        "weight": 700,
+        "sample": "Ag"
+      }
+    },
+    {
+      "value": "script",
+      "label": "Handschrift",
+      "enabled": true,
+      "sortOrder": 5,
+      "meta": {
+        "desc": "Persönlich & warm",
+        "family": "\"Brush Script MT\", \"Segoe Script\", cursive",
+        "weight": 400,
+        "sample": "Ag"
+      }
+    }
+  ],
+  "enabledBerge": {
+    "matterhorn": true,
+    "eiger": true,
+    "jungfrau": true,
+    "pilatus": true,
+    "saentis": true,
+    "titlis": true,
+    "rigi": true
+  },
+  "bergeItems": [
+    {
+      "value": "matterhorn",
+      "label": "Matterhorn",
+      "enabled": true,
+      "sortOrder": 0,
+      "meta": {
+        "hoehe": "4'478 m",
+        "region": "Wallis",
+        "path": "M 0,70 L 18,72 28,55 38,28 42,15 46,10 50,8 52,10 55,18 58,28 62,38 70,50 78,58 88,65 100,70"
+      }
+    },
+    {
+      "value": "eiger",
+      "label": "Eiger",
+      "enabled": true,
+      "sortOrder": 1,
+      "meta": {
+        "hoehe": "3'967 m",
+        "region": "Berner Oberland",
+        "path": "M 0,70 L 15,68 25,52 30,40 36,30 42,20 50,14 55,12 60,16 65,22 72,35 78,48 85,58 100,70"
+      }
+    },
+    {
+      "value": "jungfrau",
+      "label": "Jungfrau",
+      "enabled": true,
+      "sortOrder": 2,
+      "meta": {
+        "hoehe": "4'158 m",
+        "region": "Berner Oberland",
+        "path": "M 0,70 L 12,65 22,50 30,38 38,25 44,16 50,11 56,14 60,20 66,30 74,42 82,55 92,64 100,70"
+      }
+    },
+    {
+      "value": "pilatus",
+      "label": "Pilatus",
+      "enabled": true,
+      "sortOrder": 3,
+      "meta": {
+        "hoehe": "2'128 m",
+        "region": "Zentralschweiz",
+        "path": "M 0,70 L 10,66 20,55 28,42 35,32 40,25 48,18 55,15 62,18 68,28 72,22 78,16 82,20 88,35 94,52 100,70"
+      }
+    },
+    {
+      "value": "saentis",
+      "label": "Säntis",
+      "enabled": true,
+      "sortOrder": 4,
+      "meta": {
+        "hoehe": "2'502 m",
+        "region": "Appenzell",
+        "path": "M 0,70 L 14,65 24,50 32,38 40,28 46,20 52,14 56,12 60,15 66,24 72,34 80,48 90,60 100,70"
+      }
+    },
+    {
+      "value": "titlis",
+      "label": "Titlis",
+      "enabled": true,
+      "sortOrder": 5,
+      "meta": {
+        "hoehe": "3'238 m",
+        "region": "Obwalden",
+        "path": "M 0,70 L 12,66 20,55 26,44 34,34 40,24 46,18 52,13 58,12 64,15 70,24 76,36 84,50 92,62 100,70"
+      }
+    },
+    {
+      "value": "rigi",
+      "label": "Rigi",
+      "enabled": true,
+      "sortOrder": 6,
+      "meta": {
+        "hoehe": "1'797 m",
+        "region": "Zentralschweiz",
+        "path": "M 0,70 L 10,62 20,50 30,40 40,32 48,26 56,22 62,20 68,22 74,28 80,38 88,50 94,60 100,70"
+      }
+    }
+  ],
+  "bergDisplay": {
+    "mode": "relief",
+    "showName": true,
+    "showHeight": true,
+    "showRegion": true,
+    "labelFont": ""
+  },
+  "pricing": {
+    "woodCosts": {
+      "eiche": 85,
+      "buche": 65,
+      "esche": 75,
+      "nussbaum": 120,
+      "ahorn": 70,
+      "arve": 95
+    },
+    "labourRate": 75,
+    "hoursBase": 4,
+    "hoursPerM2": 2,
+    "extrasCosts": {
+      "spiegel": 120,
+      "schuhablage": 180,
+      "schublade": 220,
+      "schluesselleiste": 45,
+      "sitzbank": 280
+    },
+    "margin": 1.8
+  },
+  "oberflaechenItems": [
+    {
+      "value": "natur-geoelt",
+      "label": "Natur geölt",
+      "enabled": true,
+      "sortOrder": 0,
+      "meta": {}
+    },
+    {
+      "value": "ungeoelt",
+      "label": "Ungeölt",
+      "enabled": true,
+      "sortOrder": 1,
+      "meta": {}
+    },
+    {
+      "value": "weiss-geoelt",
+      "label": "Weiss geölt",
+      "enabled": false,
+      "sortOrder": 2,
+      "meta": {}
+    },
+    {
+      "value": "gewachst",
+      "label": "Gewachst",
+      "enabled": false,
+      "sortOrder": 3,
+      "meta": {}
+    },
+    {
+      "value": "lackiert",
+      "label": "Lackiert (matt)",
+      "enabled": false,
+      "sortOrder": 4,
+      "meta": {}
+    },
+    {
+      "value": "unbehandelt",
+      "label": "Unbehandelt",
+      "enabled": false,
+      "sortOrder": 5,
+      "meta": {}
+    }
+  ],
+  "extrasItems": [
+    {
+      "value": "spiegel",
+      "label": "Spiegel",
+      "enabled": true,
+      "sortOrder": 0,
+      "meta": {
+        "icon": "🪞"
+      }
+    },
+    {
+      "value": "schuhablage",
+      "label": "Schuhablage",
+      "enabled": true,
+      "sortOrder": 1,
+      "meta": {
+        "icon": "👟"
+      }
+    },
+    {
+      "value": "schublade",
+      "label": "Schublade",
+      "enabled": true,
+      "sortOrder": 2,
+      "meta": {
+        "icon": "🗄"
+      }
+    },
+    {
+      "value": "schluesselleiste",
+      "label": "Schlüsselleiste",
+      "enabled": true,
+      "sortOrder": 3,
+      "meta": {
+        "icon": "🔑"
+      }
+    },
+    {
+      "value": "sitzbank",
+      "label": "Sitzbank",
+      "enabled": true,
+      "sortOrder": 4,
+      "meta": {
+        "icon": "🪑"
+      }
+    }
+  ],
+  "hakenMatItems": [
+    {
+      "value": "holz",
+      "label": "Holz (passend)",
+      "enabled": true,
+      "sortOrder": 0,
+      "meta": {}
+    },
+    {
+      "value": "edelstahl",
+      "label": "Edelstahl",
+      "enabled": true,
+      "sortOrder": 1,
+      "meta": {}
+    },
+    {
+      "value": "messing",
+      "label": "Messing",
+      "enabled": true,
+      "sortOrder": 2,
+      "meta": {}
+    },
+    {
+      "value": "schwarz-metall",
+      "label": "Schwarz Metall",
+      "enabled": true,
+      "sortOrder": 3,
+      "meta": {}
+    }
+  ],
+  "darstellungItems": [
+    {
+      "value": "wandmontage",
+      "label": "Wandmontage",
+      "enabled": false,
+      "sortOrder": 0,
+      "meta": {}
+    },
+    {
+      "value": "staender-gekippt",
+      "label": "Ständer gekippt",
+      "enabled": true,
+      "sortOrder": 1,
+      "meta": {}
+    },
+    {
+      "value": "staender-aufrecht",
+      "label": "Ständer aufrecht",
+      "enabled": true,
+      "sortOrder": 2,
+      "meta": {}
+    }
+  ],
+  "products": [
+    {
+      "id": "garderobe",
+      "label": "Garderobe",
+      "desc": "Schriftzug mit Haken, Hutablage und Extras.",
+      "icon": "🚪",
+      "enabled": true,
+      "comingSoon": false,
+      "teaser": "",
+      "steps": [
+        "motiv",
+        "holzart",
+        "masse",
+        "ausfuehrung",
+        "extras",
+        "kontakt",
+        "uebersicht"
+      ],
+      "optionLists": [
+        "holzarten",
+        "oberflaechen",
+        "hakenMaterialien",
+        "extrasOptions"
+      ],
+      "motif": "schriftzug",
+      "constraints": {
+        "MIN_W": 50,
+        "MAX_W": 80,
+        "MIN_H": 80,
+        "MAX_H": 250,
+        "MIN_D": 20,
+        "MAX_D": 60,
+        "HOOK_SPACING": 10,
+        "EDGE_MARGIN": 5,
+        "LETTER_W": 5,
+        "LETTER_MARGIN": 4
+      },
+      "fixedPrices": {
+        "50-eiche": 389,
+        "60-eiche": 449,
+        "70-eiche": 509,
+        "80-eiche": 569,
+        "50-buche": 349,
+        "60-buche": 399,
+        "70-buche": 459,
+        "80-buche": 519,
+        "50-esche": 369,
+        "60-esche": 429,
+        "70-esche": 489,
+        "80-esche": 549,
+        "50-nussbaum": 429,
+        "60-nussbaum": 499,
+        "70-nussbaum": 569,
+        "80-nussbaum": 639,
+        "50-ahorn": 359,
+        "60-ahorn": 409,
+        "70-ahorn": 469,
+        "80-ahorn": 529,
+        "50-arve": 399,
+        "60-arve": 459,
+        "70-arve": 519,
+        "80-arve": 579
+      },
+      "previewImages": [
+        "https://static.wixstatic.com/media/01b6e0_9e2a0b063a85489fa54bd7336421df2b~mv2.jpg",
+        "https://static.wixstatic.com/media/01b6e0_c624133af7cb4a86900a0c5ebc513a41~mv2.jpg",
+        "https://static.wixstatic.com/media/01b6e0_46a1aa0dc27442f0919291ca4064ae56~mv2.jpg"
+      ],
+      "sortOrder": 0,
+      "group": "schriftzug",
+      "variantLabel": "Garderobe mit Haken",
+      "variantDesc": "Schriftzug + Haken, Hutablage und Extras",
+      "variantIcon": "🚪"
+    },
+    {
+      "id": "schriftzug",
+      "label": "Schriftzug",
+      "desc": "Freistehender Schriftzug aus Massivholz.",
+      "icon": "✏️",
+      "enabled": true,
+      "comingSoon": false,
+      "teaser": "",
+      "steps": [
+        "motiv",
+        "holzart",
+        "masse",
+        "darstellung",
+        "kontakt",
+        "uebersicht"
+      ],
+      "optionLists": [
+        "holzarten",
+        "oberflaechen",
+        "darstellungen"
+      ],
+      "motif": null,
+      "constraints": {
+        "MIN_W": 30,
+        "MAX_W": 80,
+        "MIN_H": 10,
+        "MAX_H": 30,
+        "MIN_D": 2,
+        "MAX_D": 5,
+        "HOOK_SPACING": 10,
+        "EDGE_MARGIN": 5,
+        "LETTER_W": 5,
+        "LETTER_MARGIN": 4
+      },
+      "fixedPrices": {
+        "30-eiche": 219,
+        "40-eiche": 259,
+        "50-eiche": 299,
+        "60-eiche": 349,
+        "70-eiche": 399,
+        "80-eiche": 449,
+        "30-buche": 189,
+        "40-buche": 229,
+        "50-buche": 269,
+        "60-buche": 309,
+        "70-buche": 359,
+        "80-buche": 409,
+        "30-esche": 209,
+        "40-esche": 249,
+        "50-esche": 289,
+        "60-esche": 339,
+        "70-esche": 389,
+        "80-esche": 439,
+        "30-nussbaum": 259,
+        "40-nussbaum": 309,
+        "50-nussbaum": 359,
+        "60-nussbaum": 409,
+        "70-nussbaum": 469,
+        "80-nussbaum": 529,
+        "30-ahorn": 199,
+        "40-ahorn": 239,
+        "50-ahorn": 279,
+        "60-ahorn": 319,
+        "70-ahorn": 369,
+        "80-ahorn": 419,
+        "30-arve": 229,
+        "40-arve": 269,
+        "50-arve": 309,
+        "60-arve": 359,
+        "70-arve": 409,
+        "80-arve": 459
+      },
+      "previewImages": [
+        "https://static.wixstatic.com/media/01b6e0_89131604d2b6426ebec22504c9bac468~mv2.jpg",
+        "https://static.wixstatic.com/media/01b6e0_0eef0cc2a3e74f36ac63d59ae1bdfb68~mv2.jpg",
+        "https://static.wixstatic.com/media/01b6e0_4c925a271ec7480ba5528c2032f253ee~mv2.png"
+      ],
+      "sortOrder": 1,
+      "group": "schriftzug",
+      "groupPrimary": true,
+      "groupLabel": "Schriftzug",
+      "groupDesc": "Dein Text als Massivholz-Schriftzug – als Wanddeko oder Garderobe.",
+      "groupIcon": "✏️",
+      "variantLabel": "Nur Schriftzug",
+      "variantDesc": "Wandmontage oder mit Ständer",
+      "variantIcon": "✏️"
+    },
+    {
+      "id": "bergmotiv",
+      "label": "Bergmotiv",
+      "desc": "Silhouette eines Schweizer Bergs aus Massivholz.",
+      "icon": "⛰️",
+      "enabled": false,
+      "comingSoon": true,
+      "teaser": "Bergmotiv-Produkte sind bald verfügbar. Hinterlasse deine E-Mail, um benachrichtigt zu werden.",
+      "steps": [],
+      "optionLists": [],
+      "motif": null,
+      "constraints": {},
+      "fixedPrices": {},
+      "previewImages": [
+        "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=600&h=400&fit=crop",
+        "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=600&h=400&fit=crop",
+        "https://images.unsplash.com/photo-1531366936337-7c912a4589a7?w=600&h=400&fit=crop"
+      ],
+      "sortOrder": 2,
+      "group": null
+    }
+  ],
+  "categoryVisibility": {
+    "holzarten": true,
+    "oberflaechen": true,
+    "extras": true,
+    "hakenMaterialien": true,
+    "darstellungen": true
+  },
+  "fusionEnabled": false,
+  "texts": {
+    "produktwahl": {
+      "heading": "Dein Unikat gestalten",
+      "subheading": "Massanfertigung aus Schweizer Holz",
+      "description": "Wähle dein Produkt – danach konfigurierst du Holz, Masse und Details.",
+      "showSubheading": true
+    },
+    "steps": {
+      "motiv": {
+        "title": ""
+      },
+      "masse": {
+        "subtitle": "Wähle die Masse deines Unikats"
+      }
+    }
+  },
+  "showroom": {
+    "layout": "grid",
+    "columns": 3,
+    "showPrice": true,
+    "showSpecs": true,
+    "presets": []
+  },
+  "carousel": {
+    "interval": 10000,
+    "driftDuration": 10000,
+    "fadeDuration": 1200,
+    "zoom": 1.08,
+    "aspectRatio": "3:2"
+  },
+  "productStepConfig": {
+    "garderobe": {
+      "enabledSteps": {
+        "motiv": true,
+        "holzart": true,
+        "masse": true,
+        "ausfuehrung": true,
+        "extras": true,
+        "darstellung": true
+      },
+      "stepOrder": [
+        "motiv",
+        "holzart",
+        "masse",
+        "ausfuehrung",
+        "extras",
+        "kontakt",
+        "uebersicht",
+        "darstellung"
+      ],
+      "stepDefaults": {}
+    },
+    "schriftzug": {
+      "enabledSteps": {
+        "motiv": true,
+        "holzart": true,
+        "masse": true,
+        "darstellung": true
+      },
+      "stepOrder": [
+        "motiv",
+        "holzart",
+        "masse",
+        "darstellung",
+        "kontakt",
+        "uebersicht"
+      ],
+      "stepDefaults": {}
+    },
+    "bergmotiv": {
+      "enabledSteps": {},
+      "stepOrder": [],
+      "stepDefaults": {}
+    }
+  }
+}
